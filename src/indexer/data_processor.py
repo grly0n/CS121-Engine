@@ -29,7 +29,7 @@ class DataProcessor:
         page_count = 0
         for directory in Path.iterdir(self.pages_path):
             for file in Path.iterdir(directory):
-                if page_count >= self.page_limit: return
+                if page_count >= self.page_limit and self.page_limit >= 0: return
                 frequencies = self.extract_content(file)
                 print(file, frequencies)
                 page_count += 1
