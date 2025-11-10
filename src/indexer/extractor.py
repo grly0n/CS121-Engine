@@ -34,11 +34,11 @@ class Extractor:
             else:
                 normal_words.append(text)
 
-            collected_text = important_words + normal_words
-            text = " ".join(collected_text).lower()
-            tokens = self.TOKEN_RE.findall(text)
-            stems = (self.stemmer.stem(tok) for tok in tokens)
-            freqs = Counter(stem)
-            return dict(freqs)
+        collected_text = important_words + normal_words
+        text = " ".join(collected_text).lower()
+        tokens = self.TOKEN_RE.findall(text)
+        stems = (self.stemmer.stem(tok) for tok in tokens)
+        freqs = Counter(stems)
+        return dict(freqs)
 
 
