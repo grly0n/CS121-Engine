@@ -1,12 +1,24 @@
 from pathlib import Path
+from urllib.parse import urlparse
 from extractor import Extractor
 import json
 
+
+def normalize_url(url: str) -> str:
+    """
+    Removes fragment and query parameters from URL
+    """
+    url = url.strip()
+    scheme, netloc, path, params, query, fragment = urlparse(url)
+    return str(scheme) + "://" + str(netloc) + str(path)
+
+
+
 class DataProcessor:
-    def __init__(self, pages_path: str, extractor: Extractor):
+    def __init__(self, pages_path: Path, extractor: Extractor):
         self.mapping = dict()
         self.current_doc_ID = 0
-        self.pages_path = Path(pages_path)
+        self.pages_path = pages_path
         self.extractor = extractor
         self.page_limit = 10
 
@@ -31,7 +43,7 @@ class DataProcessor:
             for file in Path.iterdir(directory):
                 if page_count >= self.page_limit and self.page_limit >= 0: return
                 frequencies = self.extract_content(file)
-                print(file, frequencies)
+                # print(file, frequencies)
                 page_count += 1
 
     def read_file(self, path: Path) -> dict[str, str]:
@@ -42,8 +54,13 @@ class DataProcessor:
     
     def extract_content(self, path: Path):
         content = self.read_file(path)
-        self.make_mapping(content["url"])
-        return self.extractor.extract(content["content"])
+        normalized_url = normalize_url(content["url"])
+        if normalized_url not in self.mapping.values():
+            print("New url", normalized_url, "detected")
+            self.make_mapping(normalized_url)
+            return self.extractor.extract(content["content"])
+        else:
+            print("Duplicate url", normalized_url, "detected")
         # Next steps: add Posting to index
 
 
