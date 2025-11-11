@@ -7,6 +7,12 @@ class Posting(BaseModel):
     document_id: int
     term_frequency: int = 0
 
+    def __lt__(self, other):
+        return self.document_id < other.document_id
+    
+    def __eq__(self, other):
+        return self.document_id == other.document_id
+
     @model_serializer
     def serialize(self):
         return [self.document_id, self.term_frequency]
