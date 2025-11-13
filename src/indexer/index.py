@@ -1,5 +1,5 @@
 from typing import Any, Generator, Iterable
-from pydantic import BaseModel, model_serializer
+from pydantic import BaseModel, model_serializer, model_validator
 from pydantic.main import TupleGenerator
 
 
@@ -16,6 +16,13 @@ class Posting(BaseModel):
     @model_serializer
     def serialize(self):
         return [self.document_id, self.term_frequency]
+    
+    @model_validator(mode='before')
+    @classmethod
+    def validate_list(cls, data):
+        if isinstance(data, list):
+            return dict(document_id=data[0], term_frequency=data[1])
+        return data
 
 
 class IndexLine(BaseModel):
@@ -27,13 +34,23 @@ class IndexLine(BaseModel):
     
     def __eq__(self, other):
         return self.term == other.term
+    
+    @model_serializer
+    def serialize(self):
+        return [self.term, self.postings]
 
+    @model_validator(mode='before')
+    @classmethod
+    def validate_list(cls, data):
+        if isinstance(data, list):
+            return dict(term=data[0], postings=data[1])
+        return data
 
 class Index(BaseModel):
     term_postings: dict[str, list[Posting]] = {}
 
     def lines(self):
-        for term, postings in self.term_postings.items():
+        for term, postings in sorted(self.term_postings.items()):
             yield IndexLine(term=term, postings=postings)
 
     def add_line(self, line: IndexLine):

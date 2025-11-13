@@ -1,6 +1,5 @@
 from pathlib import Path
 from urllib.parse import urlparse
-from extractor import Extractor
 import json
 import pickle
 
