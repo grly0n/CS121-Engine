@@ -22,7 +22,8 @@ def main():
     # print(processor.url_to_id)
     # print("Mapping finished")
 
-    indexer = Indexer(MAP_FILE, processor, extractor, io_handler)
+    page_limit = None # set to a number if you want to index only a few pages
+    indexer = Indexer(MAP_FILE, processor, extractor, io_handler, page_limit)
     print("Starting subindex creation")
     indexer.create_index()
     print("Subindices created")
