@@ -19,26 +19,24 @@ class Extractor:
         self.stemmer = PorterStemmer()
 
     def extract(self, html: str) -> Dict[str, int]:
-        soup = BeautifulSoup(html, "lxml")
+        soup = BeautifulSoup(content, "lxml")
 
-        important_tags = {"title", "h1", "h2", "h3", "strong", "b", "em"}
-        important_words: list[str] = []
-        normal_words: list[str] = []
+        if soup.find() is None:
+            text = content.lower()
+        else:
+            # Remove noise
+            for tag in soup(["script", "style", "noscript", "iframe", "template"]):
+                tag.decompose()
 
-        for word in soup.find_all(True):
-            text = word.get_text(separator=" ", strip=True)
-            if not text:
-                continue
-            if word.name in important_tags:
-                important_words.append(text)
-            else:
-                normal_words.append(text)
+            # Main content
+            main = soup.find("main") or soup.find("article")
+            if not main:
+                main = soup.body or soup
 
-        collected_text = important_words + normal_words
-        text = " ".join(collected_text).lower()
+            text = main.get_text(separator=" ", strip=True).lower()
+
         tokens = self.TOKEN_RE.findall(text)
         stems = (self.stemmer.stem(tok) for tok in tokens)
         freqs = Counter(stems)
+
         return dict(freqs)
-
-
