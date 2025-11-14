@@ -9,15 +9,15 @@ class Posting(BaseModel):
 
     def __lt__(self, other):
         return self.document_id < other.document_id
-    
+
     def __eq__(self, other):
         return self.document_id == other.document_id
 
     @model_serializer
     def serialize(self):
         return [self.document_id, self.term_frequency]
-    
-    @model_validator(mode='before')
+
+    @model_validator(mode="before")
     @classmethod
     def validate_list(cls, data):
         if isinstance(data, list):
@@ -31,20 +31,21 @@ class IndexLine(BaseModel):
 
     def __lt__(self, other):
         return self.term < other.term
-    
+
     def __eq__(self, other):
         return self.term == other.term
-    
+
     @model_serializer
     def serialize(self):
         return [self.term, self.postings]
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     @classmethod
     def validate_list(cls, data):
         if isinstance(data, list):
             return dict(term=data[0], postings=data[1])
         return data
+
 
 class Index(BaseModel):
     term_postings: dict[str, list[Posting]] = {}
@@ -57,7 +58,7 @@ class Index(BaseModel):
         self.term_postings[line.term] = line.postings
 
     def add_posting(self, term: str, posting: Posting):
-        self.term_postings[term].append(posting)
+        self.term_postings.setdefault(term, []).append(posting)
 
     @classmethod
     def from_lines(cls, lines: Iterable[IndexLine]):

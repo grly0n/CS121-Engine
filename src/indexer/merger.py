@@ -23,20 +23,15 @@ class Merger:
                 next_term = min(file_heads.values()).term
                 postings = []
 
-                iter_dict = dict(file_heads.items())
-
-                for file, line in iter_dict.items():
+                for file, line in list(file_heads.items()):
                     if line.term == next_term:
                         # each posting should be from a different document
                         postings.extend(line.postings)
-                        try:
-                            if next_line := io.read_line(file):
-                                file_heads[file] = next_line
-                        except StopIteration:
+                        if next_line := io.read_line(file):
+                            file_heads[file] = next_line
+                        else:
                             file.close()
                             del file_heads[file]
-                        except Exception as e:
-                            raise e
 
                 io.write_line(out, IndexLine(term=next_term, postings=postings))
 
