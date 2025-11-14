@@ -25,9 +25,7 @@ class Indexer:
 
     def create_index(self):
         current_page_count = 0
-        for docID, page_info in islice(
-            self.data_processor.pages(self.mapping_file), 10
-        ):
+        for docID, page_info in self.data_processor.pages(self.mapping_file):
             frequencies = self.extractor.extract(page_info["content"])
             for stem, frequency in frequencies.items():
                 self.index.add_posting(
