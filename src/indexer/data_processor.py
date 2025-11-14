@@ -63,8 +63,9 @@ class DataProcessor:
         for directory in Path.iterdir(self.pages_path):
             for path in Path.iterdir(directory):
                 page_info = self.read_file(path)
-                if page_info['url'] not in self.url_to_id:
-                    doc_id = self.make_mapping(page_info["url"], str(path))
+                normalized_url = normalize_url(page_info['url'])
+                if normalized_url not in self.url_to_id:
+                    doc_id = self.make_mapping(normalized_url, str(path))
                     yield doc_id, page_info
         self.save_map_to_file(mapping_file)
 
