@@ -66,3 +66,12 @@ class Index(BaseModel):
         for line in lines:
             index.add_line(line)
         return index
+
+    def diagnostics(self):
+        num_postings = sum(len(posting) for posting in self.term_postings.values())
+        return len(self.term_postings), num_postings
+    
+    def print_diagnostics(self):
+        terms, postings = self.diagnostics()
+        print(f"Number of terms: {terms}")
+        print(f"Number of postings: {postings}")
