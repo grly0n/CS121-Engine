@@ -1,7 +1,7 @@
 from bs4 import BeautifulSoup
 from collections import Counter
 from typing import Dict, List
-from nltk.stem.snowball import SnowballStemmer
+import Stemmer
 import re
 
 class Extractor:
@@ -16,7 +16,7 @@ class Extractor:
     TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
 
     def __init__(self) -> None:
-        self.stemmer = SnowballStemmer("english")
+        self.stemmer = Stemmer.Stemmer("english")
 
     def extract(self, html: str) -> Dict[str, int]:
         soup = BeautifulSoup(html, "lxml")
@@ -36,7 +36,7 @@ class Extractor:
             text = main.get_text(separator=" ", strip=True).lower()
 
         tokens = self.TOKEN_RE.findall(text)
-        stems = (self.stemmer.stem(tok) for tok in tokens)
+        stems = self.stemmer.stemWords(tokens)
         freqs = Counter(stems)
 
         return dict(freqs)
