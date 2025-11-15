@@ -26,11 +26,11 @@ class Indexer:
     def create_index(self):
         current_page_count = 0
 
-        total_terms = 0
+        unique_terms = set()
         total_postings = 0
 
         def offload_index():
-            nonlocal total_terms
+            nonlocal unique_terms
             nonlocal total_postings
             nonlocal current_page_count
             path_to_index = (
@@ -43,7 +43,7 @@ class Indexer:
             self.current_index_part += 1
 
             terms, postings = self.index.diagnostics()
-            total_terms += terms
+            unique_terms |= terms
             total_postings += postings
             self.index = Index()
             current_page_count = 0
@@ -66,7 +66,7 @@ class Indexer:
             offload_index()
 
         print(f"Number of documents: {len(self.data_processor.id_to_path)}")
-        print(f"Number of terms: {total_terms}")
+        print(f"Number of terms: {len(unique_terms)}")
         print(f"Number of postings: {total_postings}")
 
 
