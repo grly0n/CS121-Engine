@@ -11,13 +11,11 @@ class Indexer:
         self,
         mapping_file: str,
         data_processor: DataProcessor,
-        extractor: Extractor,
         index_file_io: IndexFileIO,
         page_limit=None,  # Limit number of pages in full index
     ):
         self.mapping_file = mapping_file
         self.data_processor = data_processor
-        self.extractor = extractor
         self.index_file_io = index_file_io
         self.index = Index()
         self.index_page_limit = 500

@@ -12,7 +12,7 @@ def normalize_url(url: str) -> str:
     """
     url = url.strip()
     scheme, netloc, path, params, query, fragment = urlparse(url)
-    return str(netloc) + str(path)
+    return str(scheme) + "://" + str(netloc) + str(path) + str(params) + str(query)
 
 
 class DataProcessor:

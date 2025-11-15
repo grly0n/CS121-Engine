@@ -23,7 +23,8 @@ def main():
     # print("Mapping finished")
 
     page_limit = None # set to a number if you want to index only a few pages
-    indexer = Indexer(MAP_FILE, processor, extractor, io_handler, page_limit)
+    # page_limit = 500 # set to a number if you want to index only a few pages
+    indexer = Indexer(MAP_FILE, processor, io_handler, page_limit)
     print("Starting subindex creation")
     indexer.create_index()
     print("Subindices created")
