@@ -19,10 +19,10 @@ class Extractor:
         self.stemmer = PorterStemmer()
 
     def extract(self, html: str) -> Dict[str, int]:
-        soup = BeautifulSoup(content, "lxml")
+        soup = BeautifulSoup(html, "lxml")
 
         if soup.find() is None:
-            text = content.lower()
+            text = html.lower()
         else:
             # Remove noise
             for tag in soup(["script", "style", "noscript", "iframe", "template"]):

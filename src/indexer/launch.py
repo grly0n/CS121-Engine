@@ -13,7 +13,7 @@ MAP_FILE = BASE_DIR / "map.pkl"
 def main():
     print("Starting mapping")
     extractor = Extractor()
-    processor = DataProcessor(DATA_DIR)
+    processor = DataProcessor(DATA_DIR, extractor)
     io_handler = IndexFileIO()
     
     # list(processor.pages(MAP_FILE))
