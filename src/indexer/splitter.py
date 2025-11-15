@@ -1,2 +1,0 @@
-class Splitter:
-    pass
