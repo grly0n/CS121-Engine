@@ -1,14 +1,14 @@
 from bs4 import BeautifulSoup
 from collections import Counter
 from typing import Dict, List
-from nltk.stem import PorterStemmer
+from nltk.stem.snowball import SnowballStemmer
 import re
 
 class Extractor:
     """
     - Tokens: letters and numbers (alphanumeric)
     - Stop words: NO STOPPING (we keep every token)
-    - Stemming: Porter stemming
+    - Stemming: Snowball stemming
     - Importants: title, h1, h2, h3, em
     - Output for MS1: dictionary of frequencies {stemmed_token -> tf}
     """
@@ -16,7 +16,7 @@ class Extractor:
     TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
 
     def __init__(self) -> None:
-        self.stemmer = PorterStemmer()
+        self.stemmer = SnowballStemmer("english")
 
     def extract(self, html: str) -> Dict[str, int]:
         soup = BeautifulSoup(html, "lxml")
