@@ -42,7 +42,7 @@ class Indexer:
             print(f"Finished creating index {self.current_index_part}")
             self.current_index_part += 1
 
-            terms, postings = self.index.diagnostics()
+            terms, postings, _ = self.index.diagnostics()
             unique_terms |= terms
             total_postings += postings
             self.index = Index()

@@ -5,3 +5,5 @@ old_indices
 subindices
 analyst
 *.prof
+full_index.jsonl
+map.pkl
