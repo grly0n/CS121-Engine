@@ -57,26 +57,14 @@ class Rank:
                 
         return result
 
-    def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]:
+    def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]: 
+        'Given a set of query terms, return a list of docIDs ranked by descending tf.idf score'
         if not query_terms:
             return []
 
         term_postings = self.get_term_postings(query_terms)
         matching_docs: Set[int] = self.boolean_and(term_postings)
         scores = {}
-        # scores[document_id] += self.calculate_tfidf(tf, df)
-
-        # for doc in matching_docs:
-        #     score = 0
-        #     for term in query_terms:
-        #         tf = 0
-        #         df = len(term_postings[term])
-        #         for posting in term_postings[term]:
-        #             if posting.document_id == doc:
-        #                 tf = posting.term_frequency
-        #         score += self.calculate_tfidf(tf, df)
-            # scores.append((doc, score))
-
 
         for term in query_terms:
             if term not in term_postings:
