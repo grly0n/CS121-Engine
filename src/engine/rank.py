@@ -79,6 +79,8 @@ class Rank:
 
 
         for term in query_terms:
+            if term not in term_postings:
+                continue
             df = len(term_postings[term])
             for posting in term_postings[term]:
                 if posting.document_id in matching_docs:
