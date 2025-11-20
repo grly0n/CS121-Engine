@@ -2,7 +2,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 import json
 import pickle
-from extractor import Extractor
+from .extractor import Extractor
 from hashlib import sha256
 
 

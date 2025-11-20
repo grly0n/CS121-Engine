@@ -1,7 +1,7 @@
-from index import Index, IndexLine, Posting
-from indexer_fileio import IndexFileIO
-from data_processor import DataProcessor
-from extractor import Extractor
+from .index import Index, IndexLine, Posting
+from .indexer_fileio import IndexFileIO
+from .data_processor import DataProcessor
+from .extractor import Extractor
 from pathlib import Path
 from itertools import islice
 
@@ -9,7 +9,7 @@ from itertools import islice
 class Indexer:
     def __init__(
         self,
-        mapping_file: str,
+        mapping_file,
         data_processor: DataProcessor,
         index_file_io: IndexFileIO,
         page_limit=None,  # Limit number of pages in full index
@@ -38,7 +38,7 @@ class Indexer:
             path_to_index = (
                 Path(__file__).resolve().parents[2]
                 / "subindices"
-                / Path("partial_index" + str(self.current_index_part) + ".jsonl")
+                / Path("partial_index" + str(self.current_index_part) + ".mpk")
             )
             self.index_file_io.write_index(self.index, path_to_index)
             print(f"Finished creating index {self.current_index_part}")

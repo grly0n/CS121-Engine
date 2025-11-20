@@ -8,3 +8,5 @@ analyst
 full_index.jsonl
 map.pkl
 shards
+*.mpk
+.vscode

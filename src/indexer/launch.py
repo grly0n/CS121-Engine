@@ -1,10 +1,10 @@
-from data_processor import DataProcessor
-from extractor import Extractor
+from .data_processor import DataProcessor
+from .extractor import Extractor
 import pathlib
-from indexer import Indexer
-from indexer_fileio import IndexFileIO
-from merger import Merger
-from splitter import Splitter
+from .indexer import Indexer
+from .indexer_fileio import IndexFileIO
+from .merger import Merger
+from .splitter import Splitter
 
 BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "raw_data" / "DEV"
@@ -28,7 +28,7 @@ def main():
 
     subindices_dir = BASE_DIR / "subindices"
     subindices_list = list(subindices_dir.iterdir())
-    full_index_path = BASE_DIR / "full_index.jsonl"
+    full_index_path = BASE_DIR / "full_index.mpk"
 
     print("Starting index merging")
     merger = Merger()

@@ -1,9 +1,0 @@
-struct Posting {
-    document_id:int;
-    term_frequency:int;
-}
-
-table IndexLine {
-    term:string;
-    postings:[Posting];
-}

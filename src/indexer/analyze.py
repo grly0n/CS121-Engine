@@ -6,7 +6,7 @@ from indexer_fileio import IndexFileIO
 from merger import Merger
 
 BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
-INDEX_FILE = BASE_DIR / "full_index.jsonl"
+INDEX_FILE = BASE_DIR / "full_index.mpk"
 DATA_DIR = BASE_DIR / "raw_data" / "DEV"
 MAP_FILE = BASE_DIR / "map.pkl"
 

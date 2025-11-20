@@ -1,12 +1,9 @@
 from typing import Any, Generator, Iterable
 from pydantic import BaseModel, model_serializer, model_validator
 from pydantic.main import TupleGenerator
-import flatbuffers
-from indexer.fbs.Posting import CreatePosting
-import indexer.fbs.IndexLine as FbsIndexLine 
+import msgspec
 
-
-class Posting(BaseModel):
+class Posting(msgspec.Struct, array_like=True):
     document_id: int
     term_frequency: int = 0
 
@@ -16,19 +13,7 @@ class Posting(BaseModel):
     def __eq__(self, other):
         return self.document_id == other.document_id
 
-    @model_serializer
-    def serialize(self):
-        return [self.document_id, self.term_frequency]
-
-    @model_validator(mode="before")
-    @classmethod
-    def validate_list(cls, data):
-        if isinstance(data, list):
-            return dict(document_id=data[0], term_frequency=data[1])
-        return data
-
-
-class IndexLine(BaseModel):
+class IndexLine(msgspec.Struct, array_like=True):
     term: str
     postings: list[Posting]
 
@@ -38,29 +23,7 @@ class IndexLine(BaseModel):
     def __eq__(self, other):
         return self.term == other.term
 
-    @model_serializer
-    def serialize(self):
-        return [self.term, self.postings]
-
-    @model_validator(mode="before")
-    @classmethod
-    def validate_list(cls, data):
-        if isinstance(data, list):
-            return dict(term=data[0], postings=data[1])
-        return data
-    
-    def to_flatbuffer(self) -> bytearray:
-        builder = flatbuffers.Builder()
-        FbsIndexLine.Start(builder)
-        FbsIndexLine.AddTerm(builder, self.term)
-        FbsIndexLine.StartPostingsVector(builder, len(self.postings))
-        for posting in self.postings:
-            CreatePosting(builder, posting.document_id, posting.term_frequency)
-        FbsIndexLine.End(builder)
-        return builder.Output()
-
-
-class Index(BaseModel):
+class Index(msgspec.Struct):
     term_postings: dict[str, list[Posting]] = {}
 
     def lines(self):

@@ -3,7 +3,7 @@ from .indexer_fileio import IndexFileIO
 import pickle
 
 ROOT_PATH = Path(__file__).resolve().parents[2]
-INDEX_PATH = ROOT_PATH / "full_index.jsonl"
+INDEX_PATH = ROOT_PATH / "full_index.mpk"
 
 class Splitter:
     def __init__(self, output_dir, index_postings_limit):
@@ -21,8 +21,8 @@ class Splitter:
         """
         io = IndexFileIO()
         info = []
-        with open(index_file) as f:
-            while line := io.read_line_json(f):
+        with open(index_file, "rb") as f:
+            while line := io.read_line(f):
                 info.append((len(line.postings), line.term))
         return sorted(info)
 
@@ -48,14 +48,14 @@ class Splitter:
         if not postings:
             index_number -= 1
 
-        out_paths = [self.output_dir / f"{i}.jsonl" for i in range(index_number + 1)]
-        out_files = {i: open(path, "w") for i, path in enumerate(out_paths)}
+        out_paths = [self.output_dir / f"{i}.mpk" for i in range(index_number + 1)]
+        out_files = {i: open(path, "wb") for i, path in enumerate(out_paths)}
 
         print("Splitting")
-        with open(index_file) as f:
-            while line := io.read_line_json(f):
+        with open(index_file, "rb") as f:
+            while line := io.read_line(f):
                 postings += len(line.postings)
-                io.write_line_json(out_files[index_map[line.term]], line)
+                io.write_line(out_files[index_map[line.term]], line)
         
         for file in out_files.values():
             file.close()
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     SPLIT_DIR = BASE_DIR / "shards"
     QUERY_MAP_FILE = SPLIT_DIR / "manifest.pkl"
 
-    full_index_path = BASE_DIR / "full_index.jsonl"
+    full_index_path = BASE_DIR / "full_index.mpk"
 
     def main():
         print("Splitting index")

@@ -13,7 +13,7 @@ ROOT_PATH = Path(__file__).resolve().parents[2]
 DOC_MAP_PATH = ROOT_PATH / "map.pkl"
 SHARDS_PATH = ROOT_PATH / "shards"
 QUERY_MAP_PATH = SHARDS_PATH / "manifest.pkl"
-INDEX_PATH = ROOT_PATH / "full_index.jsonl"
+INDEX_PATH = ROOT_PATH / "full_index.mpk"
 TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
 stemmer = Stemmer.Stemmer('english')
 
@@ -26,7 +26,7 @@ print(f'Loaded {total_docs} docID mappings')
 def normalize_query(query: str) -> set[str]:
   parsed_query = TOKEN_RE.findall(query)
   parsed_query = stemmer.stemWords(parsed_query)
-  return set(token.lower() for token in parsed_query)
+  return {token.lower() for token in parsed_query}
 
 
 def main():

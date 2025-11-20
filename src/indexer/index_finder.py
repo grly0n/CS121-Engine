@@ -3,7 +3,7 @@ import pickle
 from .indexer_fileio import IndexFileIO
 
 ROOT_PATH = Path(__file__).resolve().parents[2]
-INDEX_PATH = ROOT_PATH / "full_index.jsonl"
+INDEX_PATH = ROOT_PATH / "full_index.mpk"
 
 
 class IndexFinder:
@@ -15,7 +15,7 @@ class IndexFinder:
     def get_subindex_path(self, term: str):
         if term not in self.query_dict:
             return None
-        return self.shards_path / f"{self.query_dict[term]}.jsonl"
+        return self.shards_path / f"{self.query_dict[term]}.mpk"
 
     def find_subindex_paths(self, query: str):
         terms = query.split()
@@ -28,5 +28,5 @@ class IndexFinder:
         reader = IndexFileIO()
         indices = []
         for subindex_path in subindices_paths:
-            indices.append(reader.read_index_json(subindex_path))
+            indices.append(reader.read_index(subindex_path))
         return indices

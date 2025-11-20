@@ -1,11 +1,15 @@
-from index import IndexLine
-from indexer_fileio import IndexFileIO
+from .index import IndexLine
+from .indexer_fileio import IndexFileIO
 from pathlib import Path
 
 
 class Merger:
     def merge_partial_indices(self, partial_index_paths: list, output_path: Path):
-        files = [open(path) for path in partial_index_paths]
+        files = [
+            open(path, "rb")
+            for path in partial_index_paths
+            if Path(path).suffix == ".mpk"
+        ]
 
         io = IndexFileIO()
 
@@ -14,8 +18,7 @@ class Merger:
             file: line for file, line in file_heads.items() if line is not None
         }
 
-
-        with open(output_path, "w") as out:
+        with open(output_path, "wb") as out:
             while file_heads:
                 # choose smallest current term and combine all lines for it
                 # this will write merged index in sorted order
@@ -38,3 +41,22 @@ class Merger:
         for file in file_heads:
             # shouldn't do anything
             file.close()
+
+
+if __name__ == "__main__":
+    import pathlib
+
+    BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
+
+    def main():
+        subindices_dir = BASE_DIR / "subindices"
+        subindices_list = list(subindices_dir.iterdir())
+        full_index_path = BASE_DIR / "full_index.mpk"
+
+        print("Starting index merging")
+        merger = Merger()
+        merger.merge_partial_indices(subindices_list, full_index_path)
+
+        print("Full index created")
+
+    main()
