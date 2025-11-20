@@ -45,15 +45,14 @@ def main():
     if (not results):
       print("No results found")
     else:
-      print(f'Found {len(results)} results')
+      print(f'Found {len(results)} results in {(time.time()-start_time)*1000} milliseconds')
 
       for result in results[:5]:
         # Just result 
-        # print(mappings['id_to_url'][result[0]]) 
+        print(mappings['id_to_url'][result[0]]) 
         # Result with score
-        print(mappings['id_to_url'][result[0]], result[1])
+        # print(mappings['id_to_url'][result[0]], result[1])
       
-    print(f'Finished search in {(time.time()-start_time)*1000} milliseconds')
     user_input = input("Enter your query (enter to end): ")
 
 
