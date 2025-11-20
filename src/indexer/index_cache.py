@@ -19,7 +19,7 @@ class IndexCache:
     def add_index(self, index_path) -> Index:
         "Adds an index to the cache"
         io = IndexFileIO()
-        self.cache[index_path] = io.read_index(index_path)
+        self.cache[index_path] = io.read_index_json(index_path)
         if len(self.cache) > self.max_indices:
             self.cache.popitem(last=False)
         return self.cache[index_path]

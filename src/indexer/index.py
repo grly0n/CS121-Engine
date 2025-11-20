@@ -1,6 +1,9 @@
 from typing import Any, Generator, Iterable
 from pydantic import BaseModel, model_serializer, model_validator
 from pydantic.main import TupleGenerator
+import flatbuffers
+from indexer.fbs.Posting import CreatePosting
+import indexer.fbs.IndexLine as FbsIndexLine 
 
 
 class Posting(BaseModel):
@@ -45,6 +48,16 @@ class IndexLine(BaseModel):
         if isinstance(data, list):
             return dict(term=data[0], postings=data[1])
         return data
+    
+    def to_flatbuffer(self) -> bytearray:
+        builder = flatbuffers.Builder()
+        FbsIndexLine.Start(builder)
+        FbsIndexLine.AddTerm(builder, self.term)
+        FbsIndexLine.StartPostingsVector(builder, len(self.postings))
+        for posting in self.postings:
+            CreatePosting(builder, posting.document_id, posting.term_frequency)
+        FbsIndexLine.End(builder)
+        return builder.Output()
 
 
 class Index(BaseModel):

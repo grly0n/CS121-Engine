@@ -3,7 +3,6 @@ Does posting list merging and ranking
 """
 import math
 import pickle
-from indexer import index, index_cache
 from indexer.index_cache import IndexCache
 from indexer.index import Index, Posting
 from typing import List, Set, Dict, Tuple
@@ -64,17 +63,27 @@ class Rank:
 
         term_postings = self.get_term_postings(query_terms)
         matching_docs: Set[int] = self.boolean_and(term_postings)
-        scores = []
+        scores = {}
+        # scores[document_id] += self.calculate_tfidf(tf, df)
 
-        for doc in matching_docs:
-            score = 0
-            for term in query_terms:
-                tf = 0
-                df = len(term_postings[term])
-                for posting in term_postings[term]:
-                    if posting.document_id == doc:
-                        tf += posting.term_frequency
-                score += self.calculate_tfidf(tf, df)
-            scores.append((doc, score))
-            
-        return sorted(scores, key=lambda a: a[1], reverse=True)
+        # for doc in matching_docs:
+        #     score = 0
+        #     for term in query_terms:
+        #         tf = 0
+        #         df = len(term_postings[term])
+        #         for posting in term_postings[term]:
+        #             if posting.document_id == doc:
+        #                 tf = posting.term_frequency
+        #         score += self.calculate_tfidf(tf, df)
+            # scores.append((doc, score))
+
+
+        for term in query_terms:
+            df = len(term_postings[term])
+            for posting in term_postings[term]:
+                if posting.document_id in matching_docs:
+                    if posting.document_id not in scores:
+                        scores[posting.document_id] = 0
+                    scores[posting.document_id] += self.calculate_tfidf(posting.term_frequency, df)
+    
+        return sorted(scores.items(), key=lambda a: a[1], reverse=True)

@@ -22,7 +22,7 @@ class Splitter:
         io = IndexFileIO()
         info = []
         with open(index_file) as f:
-            while line := io.read_line(f):
+            while line := io.read_line_json(f):
                 info.append((len(line.postings), line.term))
         return sorted(info)
 
@@ -53,9 +53,9 @@ class Splitter:
 
         print("Splitting")
         with open(index_file) as f:
-            while line := io.read_line(f):
+            while line := io.read_line_json(f):
                 postings += len(line.postings)
-                io.write_line(out_files[index_map[line.term]], line)
+                io.write_line_json(out_files[index_map[line.term]], line)
         
         for file in out_files.values():
             file.close()

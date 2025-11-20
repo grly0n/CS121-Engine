@@ -28,5 +28,5 @@ class IndexFinder:
         reader = IndexFileIO()
         indices = []
         for subindex_path in subindices_paths:
-            indices.append(reader.read_index(subindex_path))
+            indices.append(reader.read_index_json(subindex_path))
         return indices
