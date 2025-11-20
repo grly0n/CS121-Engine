@@ -4,11 +4,13 @@ Does posting list merging and ranking
 import math
 import pickle
 from indexer import index, index_cache
-from typing import List, Set, Dict
+from indexer.index_cache import IndexCache
+from indexer.index import Index, Posting
+from typing import List, Set, Dict, Tuple
 
 class Rank:
-    def __init__(self, cached_index: index_cache.IndexCache, total_docs: int):
-        self.index = cached_index
+    def __init__(self, cached_index: IndexCache, total_docs: int):
+        self.cached_index = cached_index
         self.N = total_docs
 
     def calculate_idf(self, document_frequency:int) -> float:
@@ -26,12 +28,13 @@ class Rank:
         idf_score = self.calculate_idf(df)
         return tf_score * idf_score
 
-    def get_term_postings(self, query_terms: Set[str]) -> Dict[str, List[index.Posting]]:
-        term_postings: Dict[str, List[index.Posting]] = {}
+    def get_term_postings(self, query_terms: Set[str]) -> Dict[str, List[Posting]]:
+        term_postings: Dict[str, List[Posting]] = {}
         for term in query_terms:
-            index: index = self.index_cache.get_index(term)
-            postings = index.term_postings.get(term)
-            if posting:
+            term_index: Index | None = self.cached_index.get_index(term)
+            if not term_index: continue
+            postings = term_index.term_postings.get(term)
+            if postings:
                 term_postings[term] = postings
             
         return term_postings
@@ -47,16 +50,31 @@ class Rank:
         
         docid_sets.sort(key=len)
         result = set(docid_sets[0])
+        
+        for docid_set in docid_sets[1:]:
+            result &= docid_set
+            if not result:
+                break
+                
+        return result
 
-    def rank_documents(self, query_terms: Set[str], top_k: int = 5) -> List[Tuple[int, float]]:
+    def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]:
         if not query_terms:
             return []
-        
-        term_postings = self.get_term_postings(query_terms)
-
-        if set(term_postings.keys()) != query_terms:
-            return []
 
         term_postings = self.get_term_postings(query_terms)
+        matching_docs: Set[int] = self.boolean_and(term_postings)
+        scores = []
 
-if __name__ == '__main__':
+        for doc in matching_docs:
+            score = 0
+            for term in query_terms:
+                tf = 0
+                df = len(term_postings[term])
+                for posting in term_postings[term]:
+                    if posting.document_id == doc:
+                        tf += posting.term_frequency
+                score += self.calculate_tfidf(tf, df)
+            scores.append((doc, score))
+            
+        return sorted(scores, key=lambda a: a[1], reverse=True)

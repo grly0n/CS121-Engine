@@ -1,7 +1,7 @@
-from indexer_fileio import IndexFileIO
+from .indexer_fileio import IndexFileIO
 from collections import OrderedDict
-from index import Index
-from index_finder import IndexFinder
+from .index import Index
+from .index_finder import IndexFinder
 
 class IndexCache:
     def __init__(self, index_finder: IndexFinder, max_indices: int):
@@ -24,9 +24,11 @@ class IndexCache:
             self.cache.popitem(last=False)
         return self.cache[index_path]
         
-    def get_index(self, term: str) -> Index:
+    def get_index(self, term: str) -> Index | None:
         "Returns the index that contains a term"
         index_path = self.index_finder.get_subindex_path(term)
+        if index_path is None:
+            return None
         if index_path in self.cache:
             self.cache.move_to_end(index_path)
             return self.cache[index_path]

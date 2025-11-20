@@ -4,10 +4,13 @@ import pathlib
 from indexer import Indexer
 from indexer_fileio import IndexFileIO
 from merger import Merger
+from splitter import Splitter
 
 BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "raw_data" / "DEV"
-MAP_FILE = BASE_DIR / "map.pkl"
+DOC_MAP_FILE = BASE_DIR / "map.pkl"
+SPLIT_DIR = BASE_DIR / "shards"
+QUERY_MAP_FILE = SPLIT_DIR / "manifest.pkl"
 
 
 def main():
@@ -16,31 +19,28 @@ def main():
     processor = DataProcessor(DATA_DIR, extractor)
     io_handler = IndexFileIO()
     
-    # list(processor.pages(MAP_FILE))
-    # print(processor.id_to_path)
-    # print(processor.id_to_url)
-    # print(processor.url_to_id)
-    # print("Mapping finished")
-
     page_limit = None # set to a number if you want to index only a few pages
     # page_limit = 100 # set to a number if you want to index only a few pages
-    indexer = Indexer(MAP_FILE, processor, io_handler, page_limit)
+    indexer = Indexer(DOC_MAP_FILE, processor, io_handler, page_limit)
     print("Starting subindex creation")
     indexer.create_index()
     print("Subindices created")
 
     subindices_dir = BASE_DIR / "subindices"
-    subindices_list = [x for x in subindices_dir.iterdir()]
+    subindices_list = list(subindices_dir.iterdir())
     full_index_path = BASE_DIR / "full_index.jsonl"
 
     print("Starting index merging")
     merger = Merger()
-    
     merger.merge_partial_indices(subindices_list, full_index_path)
 
     print("Full index created")
 
- 
+    print("Splitting index")
+    split_index_postings_limit = int(1e6)
+    splitter = Splitter(SPLIT_DIR, split_index_postings_limit)
+    splitter.split_index(full_index_path)
+    print("Index split")
 
 if __name__ == "__main__":
     main()

@@ -29,6 +29,8 @@ class Indexer:
         unique_terms = set()
         total_postings = 0
 
+        (Path(__file__).resolve().parents[2] / "subindices").mkdir(parents=True, exist_ok=True)
+
         def offload_index():
             nonlocal unique_terms
             nonlocal total_postings

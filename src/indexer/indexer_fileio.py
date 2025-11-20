@@ -1,4 +1,4 @@
-from index import Index, IndexLine
+from .index import Index, IndexLine
 from pathlib import Path
 
 

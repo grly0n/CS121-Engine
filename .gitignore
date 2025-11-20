@@ -7,3 +7,4 @@ analyst
 *.prof
 full_index.jsonl
 map.pkl
+shards

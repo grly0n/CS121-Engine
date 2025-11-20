@@ -1,5 +1,5 @@
 from pathlib import Path
-from indexer_fileio import IndexFileIO
+from .indexer_fileio import IndexFileIO
 import pickle
 
 ROOT_PATH = Path(__file__).resolve().parents[2]
@@ -12,6 +12,7 @@ class Splitter:
         `index_postings_limit` postings per index
         """
         self.output_dir = Path(output_dir)
+        self.output_dir.mkdir(exist_ok=True, parents=True)
         self.index_postings_limit = index_postings_limit
     
     def terms_by_postings(self, index_file):
@@ -32,13 +33,13 @@ class Splitter:
         """
         io = IndexFileIO()
         index_map = {}
+        print("Getting term order")
         info = self.terms_by_postings(index_file)
 
         index_number = 0
         postings = 0
         for n_postings, term in info:
-            output_path = self.output_dir / f"{index_number}.jsonl"
-            index_map[term] = output_path
+            index_map[term] = index_number
             postings += n_postings
             if postings >= self.index_postings_limit:
                 index_number += 1
@@ -47,9 +48,10 @@ class Splitter:
         if not postings:
             index_number -= 1
 
-        out_paths = [self.output_dir / f"{i}.jsonl" for i in range(index_number)]
-        out_files = {path: open(path, "w") for path in out_paths}
+        out_paths = [self.output_dir / f"{i}.jsonl" for i in range(index_number + 1)]
+        out_files = {i: open(path, "w") for i, path in enumerate(out_paths)}
 
+        print("Splitting")
         with open(index_file) as f:
             while line := io.read_line(f):
                 postings += len(line.postings)
@@ -60,3 +62,23 @@ class Splitter:
 
         with open(self.output_dir / "manifest.pkl", "wb") as f:
             pickle.dump(index_map, f)
+
+if __name__ == "__main__":
+    import pathlib
+
+    BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
+    DATA_DIR = BASE_DIR / "raw_data" / "DEV"
+    DOC_MAP_FILE = BASE_DIR / "map.pkl"
+    SPLIT_DIR = BASE_DIR / "shards"
+    QUERY_MAP_FILE = SPLIT_DIR / "manifest.pkl"
+
+    full_index_path = BASE_DIR / "full_index.jsonl"
+
+    def main():
+        print("Splitting index")
+        split_index_postings_limit = int(1e5)
+        splitter = Splitter(SPLIT_DIR, split_index_postings_limit)
+        splitter.split_index(full_index_path)
+        print("Index split")
+    
+    main()
