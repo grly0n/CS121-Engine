@@ -63,22 +63,20 @@ class Splitter:
         with open(self.output_dir / "manifest.pkl", "wb") as f:
             pickle.dump(index_map, f)
 
-if __name__ == "__main__":
+def main():
     import pathlib
 
     BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
-    DATA_DIR = BASE_DIR / "raw_data" / "DEV"
-    DOC_MAP_FILE = BASE_DIR / "map.pkl"
     SPLIT_DIR = BASE_DIR / "shards"
-    QUERY_MAP_FILE = SPLIT_DIR / "manifest.pkl"
 
     full_index_path = BASE_DIR / "full_index.mpk"
 
-    def main():
-        print("Splitting index")
-        split_index_postings_limit = int(1e5)
-        splitter = Splitter(SPLIT_DIR, split_index_postings_limit)
-        splitter.split_index(full_index_path)
-        print("Index split")
-    
+    print("Splitting index")
+    # the line with the most postings has 39152 postings
+    split_index_postings_limit = int(50000)
+    splitter = Splitter(SPLIT_DIR, split_index_postings_limit)
+    splitter.split_index(full_index_path)
+    print("Index split")
+
+if __name__ == "__main__":
     main()

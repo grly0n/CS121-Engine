@@ -25,18 +25,27 @@ class Merger:
                 # this assumes partial indices were already sorted
                 next_term = min(file_heads.values()).term
                 postings = []
+                important_postings = []
 
                 for file, line in list(file_heads.items()):
                     if line.term == next_term:
                         # each posting should be from a different document
                         postings.extend(line.postings)
+                        important_postings.extend(line.important_postings)
                         if next_line := io.read_line(file):
                             file_heads[file] = next_line
                         else:
                             file.close()
                             del file_heads[file]
 
-                io.write_line(out, IndexLine(term=next_term, postings=postings))
+                io.write_line(
+                    out,
+                    IndexLine(
+                        term=next_term,
+                        postings=postings,
+                        important_postings=important_postings,
+                    ),
+                )
 
         for file in file_heads:
             # shouldn't do anything

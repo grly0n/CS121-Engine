@@ -52,7 +52,7 @@ class DataProcessor:
             self.id_to_path.append(path)
         return self.url_to_id[url]
     
-    def hash_freqs(self, freqs: dict[str, int]):
+    def hash_freqs(self, freqs):
         rep = json.dumps(freqs, sort_keys=True)
         return sha256(rep.encode('utf-8')).digest()
 

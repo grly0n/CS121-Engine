@@ -29,7 +29,9 @@ class Indexer:
         unique_terms = set()
         total_postings = 0
 
-        (Path(__file__).resolve().parents[2] / "subindices").mkdir(parents=True, exist_ok=True)
+        (Path(__file__).resolve().parents[2] / "subindices").mkdir(
+            parents=True, exist_ok=True
+        )
 
         def offload_index():
             nonlocal unique_terms
@@ -44,18 +46,26 @@ class Indexer:
             print(f"Finished creating index {self.current_index_part}")
             self.current_index_part += 1
 
-            terms, postings = self.index.diagnostics()
+            terms = self.index.term_postings.keys()
+            postings = self.index.num_postings + self.index.num_important_postings
             unique_terms |= terms
             total_postings += postings
             self.index = Index()
             current_page_count = 0
 
-        for docID, frequencies in islice(
+        for doc_id, (frequencies, important_frequencies) in islice(
             self.data_processor.pages(self.mapping_file), self.page_limit
         ):
             for stem, frequency in frequencies.items():
                 self.index.add_posting(
-                    stem, Posting(document_id=docID, term_frequency=frequency)
+                    stem, Posting(document_id=doc_id, term_frequency=frequency)
+                )
+
+            for stem, frequency in important_frequencies.items():
+                self.index.add_posting(
+                    stem,
+                    Posting(document_id=doc_id, term_frequency=frequency),
+                    important=True,
                 )
 
             current_page_count += 1

@@ -15,7 +15,6 @@ requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4",
     "lxml",
-    "nltk",
     "PyStemmer",
     "pydantic",
     "msgspec"

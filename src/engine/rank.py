@@ -1,18 +1,20 @@
 """
 Does posting list merging and ranking
 """
+
 import math
 import pickle
 from indexer.index_cache import IndexCache
-from indexer.index import Index, Posting
+from indexer.index import Index, Posting, IndexLine
 from typing import List, Set, Dict, Tuple
+
 
 class Rank:
     def __init__(self, cached_index: IndexCache, total_docs: int):
         self.cached_index = cached_index
         self.N = total_docs
 
-    def calculate_idf(self, document_frequency:int) -> float:
+    def calculate_idf(self, document_frequency: int) -> float:
         if document_frequency == 0:
             return 0.0
         return math.log10(self.N / document_frequency)
@@ -27,53 +29,63 @@ class Rank:
         idf_score = self.calculate_idf(df)
         return tf_score * idf_score
 
-    def get_term_postings(self, query_terms: Set[str]) -> Dict[str, List[Posting]]:
-        term_postings: Dict[str, List[Posting]] = {}
+    def get_subindex(self, query_terms: Set[str]) -> Index:
+        index = Index()
         for term in query_terms:
             term_index: Index | None = self.cached_index.get_index(term)
-            if not term_index: continue
-            postings = term_index.term_postings.get(term)
-            if postings:
-                term_postings[term] = postings
-            
-        return term_postings
+            if not term_index:
+                continue
+            line = term_index.term_postings.get(term)
+            if line:
+                index.add_line(line)
+        return index
 
-    def boolean_and(self, term_postings: Dict[str, List[Posting]]) -> Set[int]:
-        if not term_postings:
+    def boolean_and(self, subindex: Index) -> Set[int]:
+        if not subindex:
             return set()
 
-        docid_sets: List[Set[int]] = []
-
-        for postings in term_postings.values():
-            docid_sets.append({p.document_id for p in postings})
-        
+        docid_sets = [line.doc_ids() for line in subindex.term_postings.values()]
         docid_sets.sort(key=len)
+
         result = set(docid_sets[0])
-        
+
         for docid_set in docid_sets[1:]:
             result &= docid_set
             if not result:
                 break
-                
+
         return result
 
-    def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]: 
-        'Given a set of query terms, return a list of docIDs ranked by descending tf.idf score'
+    def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]:
+        "Given a set of query terms, return a list of docIDs ranked by descending tf.idf score"
         if not query_terms:
             return []
 
-        term_postings = self.get_term_postings(query_terms)
-        matching_docs: Set[int] = self.boolean_and(term_postings)
+        subindex = self.get_subindex(query_terms)
+        matching_docs: Set[int] = self.boolean_and(subindex)
         scores = {}
 
+        def add_tfidf_score_for_postings(postings):
+            df = len(postings)
+            for posting in postings:
+                if posting.document_id not in matching_docs:
+                    continue
+                if posting.document_id not in scores:
+                    scores[posting.document_id] = 0
+                scores[posting.document_id] += self.calculate_tfidf(
+                    posting.term_frequency, df
+                )
+
         for term in query_terms:
-            if term not in term_postings:
+            if term not in subindex.term_postings:
                 continue
-            df = len(term_postings[term])
-            for posting in term_postings[term]:
-                if posting.document_id in matching_docs:
-                    if posting.document_id not in scores:
-                        scores[posting.document_id] = 0
-                    scores[posting.document_id] += self.calculate_tfidf(posting.term_frequency, df)
-    
+            line = subindex.term_postings[term]
+            for postings in [line.postings, line.important_postings]:
+                # right now inverse document frequency for important words
+                # is only calculated using documents that make the word important
+                # which means IDF is a lot bigger for documents in the important list
+                # similarly term frequency is only based on the frequency of the word
+                # that is also important, so it is smaller
+                add_tfidf_score_for_postings(postings)
+
         return sorted(scores.items(), key=lambda a: a[1], reverse=True)

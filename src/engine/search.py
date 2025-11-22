@@ -31,7 +31,8 @@ def normalize_query(query: str) -> set[str]:
 
 def main():
   finder = IndexFinder(SHARDS_PATH, QUERY_MAP_PATH)
-  cache = IndexCache(finder, 30)
+  cache = IndexCache(finder, 64)
+  # cache.warmup() # this doesn't seem useful, maybe because of GIL, background tasks can make it even slower
   ranker = Rank(cache, total_docs)
   user_input = input("Enter your query (enter to end): ")
 

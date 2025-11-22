@@ -4,7 +4,7 @@ import pathlib
 from .indexer import Indexer
 from .indexer_fileio import IndexFileIO
 from .merger import Merger
-from .splitter import Splitter
+from .splitter import Splitter, main as splitter_main
 
 BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "raw_data" / "DEV"
@@ -36,11 +36,7 @@ def main():
 
     print("Full index created")
 
-    print("Splitting index")
-    split_index_postings_limit = int(1e6)
-    splitter = Splitter(SPLIT_DIR, split_index_postings_limit)
-    splitter.split_index(full_index_path)
-    print("Index split")
+    splitter_main()
 
 if __name__ == "__main__":
     main()

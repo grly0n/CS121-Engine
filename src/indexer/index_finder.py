@@ -11,7 +11,10 @@ class IndexFinder:
         self.shards_path = Path(shards_path)
         with open(query_mapping, "rb") as f:
             self.query_dict = pickle.load(f)
-    
+
+    def get_paths(self):
+        return sorted(x for x in self.shards_path.iterdir() if Path(x).suffix == ".mpk")
+
     def get_subindex_path(self, term: str):
         if term not in self.query_dict:
             return None
@@ -21,9 +24,11 @@ class IndexFinder:
         terms = query.split()
         subindices_paths = []
         for term in terms:
-            subindices_paths.append(Path(self.query_dict[term])) # assuming query_dict[term] = the subindex
+            subindices_paths.append(
+                Path(self.query_dict[term])
+            )  # assuming query_dict[term] = the subindex
         return subindices_paths
-    
+
     def open_subindices(self, subindices_paths):
         reader = IndexFileIO()
         indices = []

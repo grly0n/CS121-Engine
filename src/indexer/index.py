@@ -3,6 +3,7 @@ from pydantic import BaseModel, model_serializer, model_validator
 from pydantic.main import TupleGenerator
 import msgspec
 
+
 class Posting(msgspec.Struct, array_like=True):
     document_id: int
     term_frequency: int = 0
@@ -13,9 +14,11 @@ class Posting(msgspec.Struct, array_like=True):
     def __eq__(self, other):
         return self.document_id == other.document_id
 
+
 class IndexLine(msgspec.Struct, array_like=True):
     term: str
     postings: list[Posting]
+    important_postings: list[Posting]
 
     def __lt__(self, other):
         return self.term < other.term
@@ -23,18 +26,49 @@ class IndexLine(msgspec.Struct, array_like=True):
     def __eq__(self, other):
         return self.term == other.term
 
+    def doc_ids(self) -> set[int]:
+        return {p.document_id for p in self.postings} | {
+            p.document_id for p in self.important_postings
+        }
+
+    def total_postings(self):
+        return len(self.postings) + len(self.important_postings)
+
+
 class Index(msgspec.Struct):
-    term_postings: dict[str, list[Posting]] = {}
+    term_postings: dict[str, IndexLine] = {}
+
+    # warning: these always assume that new postings, lines or indices are disjoint
+    num_postings: int = 0
+    num_important_postings: int = 0
 
     def lines(self):
-        for term, postings in sorted(self.term_postings.items()):
-            yield IndexLine(term=term, postings=postings)
+        for line in sorted(self.term_postings.values()):
+            yield line
 
     def add_line(self, line: IndexLine):
-        self.term_postings[line.term] = line.postings
+        "Assumes line does not exist in index"
+        self.term_postings[line.term] = line
+        self.num_postings += len(line.postings)
+        self.num_important_postings += len(line.important_postings)
 
-    def add_posting(self, term: str, posting: Posting):
-        self.term_postings.setdefault(term, []).append(posting)
+    def add_posting(self, term: str, posting: Posting, important=False):
+        "Assumes posting does not exist in index"
+        line = self.term_postings.setdefault(
+            term, IndexLine(term=term, postings=[], important_postings=[])
+        )
+        if important:
+            line.important_postings.append(posting)
+            self.num_important_postings += 1
+        else:
+            line.postings.append(posting)
+            self.num_postings += 1
+
+    def __ior__(self, other_index):
+        "Assumes other index is disjoint"
+        self.term_postings |= other_index
+        self.num_postings += other_index.num_postings
+        self.num_important_postings += other_index.num_important_postings
 
     @classmethod
     def from_lines(cls, lines: Iterable[IndexLine]):
@@ -42,21 +76,3 @@ class Index(msgspec.Struct):
         for line in lines:
             index.add_line(line)
         return index
-
-    def diagnostics(self):
-        num_postings = sum(len(posting) for posting in self.term_postings.values())
-        return self.term_postings.keys(), num_postings
-
-    def diagnostics_slow(self):
-        n_documents = 0
-        for postings in self.term_postings.values():
-            for posting in postings:
-                n_documents = max(n_documents, posting.document_id + 1)
-        return *self.diagnostics(), n_documents
-
-    
-    def print_diagnostics(self):
-        terms, postings, documents = self.diagnostics_slow()
-        print(f"Number of documents: {documents}")
-        print(f"Number of terms: {len(terms)}")
-        print(f"Number of postings: {postings}")
