@@ -47,6 +47,9 @@ class Rank:
         docid_sets = [line.doc_ids() for line in subindex.term_postings.values()]
         docid_sets.sort(key=len)
 
+        if not docid_sets:
+            return set()
+
         result = set(docid_sets[0])
 
         for docid_set in docid_sets[1:]:

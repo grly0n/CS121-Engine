@@ -1,4 +1,2 @@
-Switch from JSON to binary format
-Multiple indices for important vs not-important words
 Word positions
 Use full-ranking instead of Boolean and?

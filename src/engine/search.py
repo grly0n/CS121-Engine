@@ -45,6 +45,7 @@ def main():
     
     if (not results):
       print("No results found")
+      print(f'{(time.time()-start_time)*1000} milliseconds')
     else:
       print(f'Found {len(results)} results in {(time.time()-start_time)*1000} milliseconds')
 
