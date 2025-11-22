@@ -5,13 +5,14 @@ Does posting list merging and ranking
 import math
 import pickle
 from indexer.index_cache import IndexCache
+from indexer.index_finder import IndexFinder
 from indexer.index import Index, Posting, IndexLine
 from typing import List, Set, Dict, Tuple
 
 
 class Rank:
-    def __init__(self, cached_index: IndexCache, total_docs: int):
-        self.cached_index = cached_index
+    def __init__(self, finder: IndexFinder, total_docs: int):
+        self.finder = finder
         self.N = total_docs
 
     def calculate_idf(self, document_frequency: int) -> float:
@@ -30,15 +31,7 @@ class Rank:
         return tf_score * idf_score
 
     def get_subindex(self, query_terms: Set[str]) -> Index:
-        index = Index()
-        for term in query_terms:
-            term_index: Index | None = self.cached_index.get_index(term)
-            if not term_index:
-                continue
-            line = term_index.term_postings.get(term)
-            if line:
-                index.add_line(line)
-        return index
+        return self.finder.get_subindex(query_terms)
 
     def boolean_and(self, subindex: Index) -> Set[int]:
         if not subindex:

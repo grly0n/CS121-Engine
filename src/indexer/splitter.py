@@ -35,6 +35,7 @@ class Splitter:
         index_map = {}
         print("Getting term order")
         info = self.terms_by_postings(index_file)
+        super_map = {}
 
         index_number = 0
         postings = 0
@@ -55,13 +56,17 @@ class Splitter:
         with open(index_file, "rb") as f:
             while line := io.read_line(f):
                 postings += len(line.postings)
-                io.write_line(out_files[index_map[line.term]], line)
+                index = index_map[line.term]
+                out_file = out_files[index]
+                pos = out_file.tell()
+                io.write_line(out_file, line)
+                super_map[line.term] = (index, pos)
         
         for file in out_files.values():
             file.close()
 
         with open(self.output_dir / "manifest.pkl", "wb") as f:
-            pickle.dump(index_map, f)
+            pickle.dump(super_map, f)
 
 def main():
     import pathlib
