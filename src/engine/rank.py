@@ -6,6 +6,7 @@ import math
 from indexer.index_finder import IndexFinder
 from indexer.index import Index
 from typing import List, Set, Tuple
+from collections import Counter
 
 
 class Rank:
@@ -50,13 +51,29 @@ class Rank:
 
         return result
 
+    def documents_match_frequency(self, subindex: Index) -> Counter[int]:
+        if not subindex:
+            return Counter()
+
+        docid_sets = [line.doc_ids() for line in subindex.term_postings.values()]
+
+        if not docid_sets:
+            return Counter()
+
+        result = Counter()
+
+        for docid_set in docid_sets[1:]:
+            result.update(docid_set)
+
+        return result
+
     def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]:
         "Given a set of query terms, return a list of docIDs ranked by descending tf.idf score"
         if not query_terms:
             return []
 
         subindex = self.get_subindex(query_terms)
-        matching_docs: Set[int] = self.boolean_and(subindex)
+        matching_docs = self.documents_match_frequency(subindex).keys()
         scores = {}
 
         def add_tfidf_score_for_postings(postings):
