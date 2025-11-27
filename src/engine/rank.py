@@ -62,7 +62,7 @@ class Rank:
 
         result = Counter()
 
-        for docid_set in docid_sets[1:]:
+        for docid_set in docid_sets:
             result.update(docid_set)
 
         return result
@@ -73,7 +73,7 @@ class Rank:
             return []
 
         subindex = self.get_subindex(query_terms)
-        matching_docs = self.documents_match_frequency(subindex).keys()
+        matching_docs = self.documents_match_frequency(subindex)
         scores = {}
 
         def add_tfidf_score_for_postings(postings):
