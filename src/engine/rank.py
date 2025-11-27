@@ -4,9 +4,9 @@ Does posting list merging and ranking
 
 import math
 from indexer.index_finder import IndexFinder
-from indexer.index import Index
+from indexer.index import Index, Posting
 from typing import List, Set, Tuple
-from collections import Counter
+from collections import Counter, defaultdict
 
 
 class Rank:
@@ -74,16 +74,18 @@ class Rank:
 
         subindex = self.get_subindex(query_terms)
         matching_docs = self.documents_match_frequency(subindex)
-        scores = {}
+        scores: dict[int, dict[int, float]] = defaultdict(dict)
 
-        def add_tfidf_score_for_postings(postings):
+        def add_tfidf_score_for_postings(postings: list[Posting]):
             df = len(postings)
             for posting in postings:
                 if posting.document_id not in matching_docs:
                     continue
-                if posting.document_id not in scores:
-                    scores[posting.document_id] = 0
-                scores[posting.document_id] += self.calculate_tfidf(
+                match_freq = matching_docs[posting.document_id]
+                subscores = scores[match_freq]
+                if posting.document_id not in subscores:
+                    subscores[posting.document_id] = 0
+                subscores[posting.document_id] += self.calculate_tfidf(
                     posting.term_frequency, df
                 )
 
@@ -99,4 +101,8 @@ class Rank:
                 # that is also important, so it is smaller
                 add_tfidf_score_for_postings(postings)
 
-        return sorted(scores.items(), key=lambda a: a[1], reverse=True)
+        scores_lists = {
+            match_freq: sorted(subscores.items(), key=lambda kv: kv[1], reverse=True)
+            for match_freq, subscores in scores.items()
+        }
+        return [x for f in sorted(scores_lists, reverse=True) for x in scores_lists[f]]
