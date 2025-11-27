@@ -4,7 +4,7 @@ import pathlib
 from .indexer import Indexer
 from .indexer_fileio import IndexFileIO
 from .merger import Merger
-from .splitter import Splitter, main as splitter_main
+from .splitter import main as splitter_main
 
 BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "raw_data" / "DEV"
@@ -18,8 +18,8 @@ def main():
     extractor = Extractor()
     processor = DataProcessor(DATA_DIR, extractor)
     io_handler = IndexFileIO()
-    
-    page_limit = None # set to a number if you want to index only a few pages
+
+    page_limit = None  # set to a number if you want to index only a few pages
     # page_limit = 100 # set to a number if you want to index only a few pages
     indexer = Indexer(DOC_MAP_FILE, processor, io_handler, page_limit)
     print("Starting subindex creation")
@@ -37,6 +37,7 @@ def main():
     print("Full index created")
 
     splitter_main()
+
 
 if __name__ == "__main__":
     main()

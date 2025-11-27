@@ -3,7 +3,6 @@ from collections import OrderedDict
 from .index import Index
 from .index_finder import IndexFinder
 from threading import Lock, Thread
-import asyncio
 
 
 class IndexCache:
@@ -13,9 +12,9 @@ class IndexCache:
         Will store up to `max_indices` indexes in memory
         `max_indices` must be at least 2 otherwise you might not be able to do intersection
         """
-        assert (
-            max_indices >= 2
-        ), "Must use at least 2 `max_indices` otherwise you might not be able to do intersection"
+        assert max_indices >= 2, (
+            "Must use at least 2 `max_indices` otherwise you might not be able to do intersection"
+        )
 
         self.index_finder = index_finder
         self.max_indices = max_indices
@@ -29,7 +28,7 @@ class IndexCache:
         Doesn't seem to be very useful, can even slow down the search
         """
         if index_paths is None:
-            index_paths = self.index_finder.get_paths()[-self.max_indices:]
+            index_paths = self.index_finder.get_paths()[-self.max_indices :]
         for index_path in index_paths:
             Thread(target=lambda: self.add_index(index_path)).start()
 

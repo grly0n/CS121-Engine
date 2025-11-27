@@ -51,10 +51,10 @@ class DataProcessor:
             self.id_to_url.append(url)
             self.id_to_path.append(path)
         return self.url_to_id[url]
-    
+
     def hash_freqs(self, freqs):
         rep = json.dumps(freqs, sort_keys=True)
-        return sha256(rep.encode('utf-8')).digest()
+        return sha256(rep.encode("utf-8")).digest()
 
     def pages(self, mapping_file):
         """
@@ -68,14 +68,14 @@ class DataProcessor:
             self.read_map_from_file(mapping_file)
             for doc_id in range(len(self.id_to_path)):
                 page_info = self.read_file(self.id_to_path[doc_id])
-                yield doc_id, self.extractor.extract(page_info['content'])
+                yield doc_id, self.extractor.extract(page_info["content"])
             return
         for directory in Path.iterdir(self.pages_path):
             for path in Path.iterdir(directory):
                 page_info = self.read_file(path)
-                normalized_url = normalize_url(page_info['url'])
+                normalized_url = normalize_url(page_info["url"])
                 if normalized_url not in self.url_to_id:
-                    freqs = self.extractor.extract(page_info['content'])
+                    freqs = self.extractor.extract(page_info["content"])
 
                     content_hash = self.hash_freqs(freqs)
                     if content_hash not in self.content_hashes:

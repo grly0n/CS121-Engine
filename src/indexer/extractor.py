@@ -1,8 +1,9 @@
 from bs4 import BeautifulSoup
 from collections import Counter
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 import Stemmer
 import re
+
 
 class Extractor:
     """

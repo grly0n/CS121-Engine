@@ -3,11 +3,9 @@ Does posting list merging and ranking
 """
 
 import math
-import pickle
-from indexer.index_cache import IndexCache
 from indexer.index_finder import IndexFinder
-from indexer.index import Index, Posting, IndexLine
-from typing import List, Set, Dict, Tuple
+from indexer.index import Index
+from typing import List, Set, Tuple
 
 
 class Rank:

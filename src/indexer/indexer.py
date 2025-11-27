@@ -1,7 +1,6 @@
-from .index import Index, IndexLine, Posting
+from .index import Index, Posting
 from .indexer_fileio import IndexFileIO
 from .data_processor import DataProcessor
-from .extractor import Extractor
 from pathlib import Path
 from itertools import islice
 

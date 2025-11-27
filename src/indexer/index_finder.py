@@ -34,7 +34,7 @@ class IndexFinder:
         for subindex_path in subindices_paths:
             indices.append(reader.read_index(subindex_path))
         return indices
-    
+
     def get_subindex(self, terms: set[str]):
         """
         Returns an Index containing an IndexLine for each term
@@ -62,5 +62,5 @@ class IndexFinder:
                 line = io.read_line(file)
                 assert line
                 index.add_line(line)
-        
+
         return index
