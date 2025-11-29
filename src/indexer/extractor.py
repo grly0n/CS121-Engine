@@ -19,7 +19,7 @@ class Extractor:
     def __init__(self) -> None:
         self.stemmer = Stemmer.Stemmer("english")
 
-    def extract(self, html: str) -> Tuple[Dict[str, int], Dict[str, int]]:
+    def extract(self, html: str) -> Tuple[Counter[str], Counter[str]]:
         soup = BeautifulSoup(html, "lxml")
         important_words = ""
 
@@ -50,4 +50,4 @@ class Extractor:
 
         freqs -= important_freqs
 
-        return (dict(freqs), dict(important_freqs))
+        return freqs, important_freqs

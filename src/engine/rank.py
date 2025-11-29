@@ -2,32 +2,20 @@
 Does posting list merging and ranking
 """
 
-import math
 from indexer.index_finder import IndexFinder
-from indexer.index import Index, Posting
-from typing import List, Set, Tuple
+from indexer.math import l2_norm, calculate_tf, calculate_idf, calculate_tfidf
+from indexer.index import Index, Posting, DocumentIndex, l2_norm
+from typing import Any, Callable, List, Set, Tuple
 from collections import Counter, defaultdict
 
 
 class Rank:
-    def __init__(self, finder: IndexFinder, total_docs: int):
+    def __init__(
+        self, finder: IndexFinder, document_index: DocumentIndex, total_docs: int
+    ):
         self.finder = finder
+        self.document_index = document_index
         self.N = total_docs
-
-    def calculate_idf(self, document_frequency: int) -> float:
-        if document_frequency == 0:
-            return 0.0
-        return math.log10(self.N / document_frequency)
-
-    def calculate_tf(self, term_frequency: int) -> float:
-        if term_frequency == 0:
-            return 0.0
-        return 1 + math.log10(term_frequency)
-
-    def calculate_tfidf(self, tf: int, df: int) -> float:
-        tf_score = self.calculate_tf(tf)
-        idf_score = self.calculate_idf(df)
-        return tf_score * idf_score
 
     def get_subindex(self, query_terms: Set[str]) -> Index:
         return self.finder.get_subindex(query_terms)
@@ -67,18 +55,22 @@ class Rank:
 
         return result
 
-    def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]:
+    def rank_documents(self, query: list[str]) -> List[Tuple[int, float]]:
         "Given a set of query terms, return a list of docIDs ranked by descending tf.idf score"
         IMPORTANCE_FACTOR = 2
 
-        if not query_terms:
+        if not query:
             return []
 
+        query_terms = set(query)
         subindex = self.get_subindex(query_terms)
         matching_docs = self.documents_match_frequency(subindex)
         scores: dict[int, dict[int, float]] = defaultdict(dict)
 
-        def add_score_for_postings(postings: list[Posting], score_function):
+        def add_score_for_postings(
+            postings: list[Posting],
+            score_function: Callable[[Posting, int], float],
+        ):
             df = len(postings)
             for posting in postings:
                 if posting.document_id not in matching_docs:
@@ -89,13 +81,56 @@ class Rank:
                     subscores[posting.document_id] = 0
                 subscores[posting.document_id] += score_function(posting, df)
 
+        # l_c
+        query_freqs = Counter(query)
+
+        def ltc_vector(important=False):
+            query_vector = {}
+            for term in query_freqs:
+                if term not in subindex.term_postings:
+                    continue
+                line = subindex.term_postings[term]
+                df = len(line.important_postings) if important else len(line.postings)
+                query_vector[term] = calculate_tfidf(self.N, query_freqs[term], df)
+            if not query_vector:
+                return {}
+            query_norm = l2_norm(query_vector.values())
+            query_vector = {
+                term: query_vector[term] / query_norm for term in query_vector
+            }
+            return query_vector
+
+        normal_query_vector = ltc_vector()
+        if not normal_query_vector:
+            return []
+
+        important_query_vector = ltc_vector(True)
+
+        def lnc_ltc_scoring(
+            term: str,
+            posting: Posting,
+            important: bool = False,
+        ):
+            doc_norm = (
+                self.document_index.important_l2_norms[posting.document_id]
+                if important
+                else self.document_index.l2_norms[posting.document_id]
+            )
+            query_vector = important_query_vector if important else normal_query_vector
+            return (
+                # lnc
+                calculate_tf(posting.term_frequency)
+                / doc_norm
+                # ltc
+                * query_vector[term]
+            )
+
         for term in query_terms:
             if term not in subindex.term_postings:
                 continue
             line = subindex.term_postings[term]
             add_score_for_postings(
-                line.postings,
-                lambda posting, df: self.calculate_tfidf(posting.term_frequency, df),
+                line.postings, lambda posting, df: lnc_ltc_scoring(term, posting)
             )
             # right now inverse document frequency for important words
             # is only calculated using documents that make the word important
@@ -105,7 +140,7 @@ class Rank:
             add_score_for_postings(
                 line.important_postings,
                 lambda posting, df: IMPORTANCE_FACTOR
-                * self.calculate_tfidf(posting.term_frequency, df),
+                * lnc_ltc_scoring(term, posting, True),
             )
 
         scores_lists = {

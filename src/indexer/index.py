@@ -1,5 +1,7 @@
-from typing import Iterable
+from collections import Counter
+from typing import Iterable, cast
 import msgspec
+from .math import l2_norm, calculate_tf
 
 
 class Posting(msgspec.Struct, array_like=True):
@@ -74,3 +76,26 @@ class Index(msgspec.Struct):
         for line in lines:
             index.add_line(line)
         return index
+
+
+class DocumentIndex(msgspec.Struct):
+    l2_norms: dict[int, float] = {}
+    important_l2_norms: dict[int, float] = {}
+
+    def process_document_info(
+        self, doc_id: int, frequencies: Counter, important_frequencies: Counter
+    ):
+        def tfs(frequencies):
+            return [calculate_tf(freq) for freq in frequencies.values()]
+
+        self.l2_norms[doc_id] = l2_norm(tfs(frequencies))
+        self.important_l2_norms[doc_id] = l2_norm(tfs(important_frequencies))
+
+    @classmethod
+    def read(cls, input_path):
+        with open(input_path, "rb") as f:
+            return msgspec.msgpack.decode(f.read(), type=cls)
+
+    def write(self, output_path):
+        with open(output_path, "wb") as f:
+            f.write(msgspec.msgpack.encode(self))

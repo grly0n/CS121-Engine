@@ -1,6 +1,7 @@
 from pathlib import Path
 from .rank import Rank
 from indexer.index_finder import IndexFinder
+from indexer.index import DocumentIndex
 import re
 import Stemmer
 import time
@@ -8,6 +9,7 @@ import pickle
 
 ROOT_PATH = Path(__file__).resolve().parents[2]
 DOC_MAP_PATH = ROOT_PATH / "map.pkl"
+DOCUMENT_INDEX_PATH = ROOT_PATH / "docidx.mpk"
 SHARDS_PATH = ROOT_PATH / "shards"
 QUERY_MAP_PATH = SHARDS_PATH / "manifest.pkl"
 INDEX_PATH = ROOT_PATH / "full_index.mpk"
@@ -21,15 +23,16 @@ with open(DOC_MAP_PATH, "rb") as f:
 print(f"Loaded {total_docs} docID mappings")
 
 
-def normalize_query(query: str) -> set[str]:
+def normalize_query(query: str) -> list[str]:
     parsed_query = TOKEN_RE.findall(query)
     parsed_query = stemmer.stemWords(parsed_query)
-    return {token.lower() for token in parsed_query}
+    return [token.lower() for token in parsed_query]
 
 
 def main():
     finder = IndexFinder(SHARDS_PATH, QUERY_MAP_PATH)
-    ranker = Rank(finder, total_docs)
+    document_index = DocumentIndex.read(DOCUMENT_INDEX_PATH)
+    ranker = Rank(finder, document_index, total_docs)
     user_input = input("Enter your query (enter to end): ")
 
     while user_input:
@@ -58,7 +61,8 @@ def main():
 
 def single_search(query: str) -> str:
     finder = IndexFinder(SHARDS_PATH, QUERY_MAP_PATH)
-    ranker = Rank(finder, total_docs)
+    document_index = DocumentIndex.read(DOCUMENT_INDEX_PATH)
+    ranker = Rank(finder, document_index, total_docs)
     start_time = time.time()
     parsed_query = normalize_query(query)
     print(f'Searching for "{query}"...')
