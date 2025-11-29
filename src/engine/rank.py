@@ -69,6 +69,8 @@ class Rank:
 
     def rank_documents(self, query_terms: Set[str]) -> List[Tuple[int, float]]:
         "Given a set of query terms, return a list of docIDs ranked by descending tf.idf score"
+        IMPORTANCE_FACTOR = 2
+
         if not query_terms:
             return []
 
@@ -76,7 +78,7 @@ class Rank:
         matching_docs = self.documents_match_frequency(subindex)
         scores: dict[int, dict[int, float]] = defaultdict(dict)
 
-        def add_tfidf_score_for_postings(postings: list[Posting]):
+        def add_score_for_postings(postings: list[Posting], score_function):
             df = len(postings)
             for posting in postings:
                 if posting.document_id not in matching_docs:
@@ -85,6 +87,7 @@ class Rank:
                 subscores = scores[match_freq]
                 if posting.document_id not in subscores:
                     subscores[posting.document_id] = 0
+                subscores[posting.document_id] += score_function(posting, df)
                 subscores[posting.document_id] += self.calculate_tfidf(
                     posting.term_frequency, df
                 )
@@ -93,13 +96,20 @@ class Rank:
             if term not in subindex.term_postings:
                 continue
             line = subindex.term_postings[term]
-            for postings in [line.postings, line.important_postings]:
-                # right now inverse document frequency for important words
-                # is only calculated using documents that make the word important
-                # which means IDF is a lot bigger for documents in the important list
-                # similarly term frequency is only based on the frequency of the word
-                # that is also important, so it is smaller
-                add_tfidf_score_for_postings(postings)
+            add_score_for_postings(
+                line.postings,
+                lambda posting, df: self.calculate_tfidf(posting.term_frequency, df),
+            )
+            # right now inverse document frequency for important words
+            # is only calculated using documents that make the word important
+            # which means IDF is a lot bigger for documents in the important list
+            # similarly term frequency is only based on the frequency of the word
+            # that is also important, so it is smaller
+            add_score_for_postings(
+                line.important_postings,
+                lambda posting, df: IMPORTANCE_FACTOR
+                * self.calculate_tfidf(posting.term_frequency, df),
+            )
 
         scores_lists = {
             match_freq: sorted(subscores.items(), key=lambda kv: kv[1], reverse=True)
