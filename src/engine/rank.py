@@ -88,9 +88,6 @@ class Rank:
                 if posting.document_id not in subscores:
                     subscores[posting.document_id] = 0
                 subscores[posting.document_id] += score_function(posting, df)
-                subscores[posting.document_id] += self.calculate_tfidf(
-                    posting.term_frequency, df
-                )
 
         for term in query_terms:
             if term not in subindex.term_postings:
