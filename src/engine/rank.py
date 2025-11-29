@@ -95,6 +95,8 @@ class Rank:
             if not query_vector:
                 return {}
             query_norm = l2_norm(query_vector.values())
+            if query_norm == 0:
+                return dict.fromkeys(query_vector, 0)
             query_vector = {
                 term: query_vector[term] / query_norm for term in query_vector
             }
