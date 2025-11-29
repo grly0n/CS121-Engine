@@ -3,9 +3,9 @@ Does posting list merging and ranking
 """
 
 from indexer.index_finder import IndexFinder
-from indexer.math import l2_norm, calculate_tf, calculate_idf, calculate_tfidf
+from indexer.math import l2_norm, calculate_tf, calculate_tfidf
 from indexer.index import Index, Posting, DocumentIndex, l2_norm
-from typing import Any, Callable, List, Set, Tuple
+from typing import Callable, List, Set, Tuple
 from collections import Counter, defaultdict
 
 

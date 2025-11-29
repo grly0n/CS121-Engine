@@ -1,5 +1,5 @@
 from collections import Counter
-from typing import Iterable, cast
+from typing import Iterable
 import msgspec
 from .math import l2_norm, calculate_tf
 

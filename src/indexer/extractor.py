@@ -1,6 +1,6 @@
 from bs4 import BeautifulSoup
 from collections import Counter
-from typing import Dict, Tuple
+from typing import Tuple
 import Stemmer
 import re
 
