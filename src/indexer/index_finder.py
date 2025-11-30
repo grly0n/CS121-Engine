@@ -1,10 +1,6 @@
 from pathlib import Path
 import pickle
-from .indexer_fileio import IndexFileIO
 from .index import Index
-
-ROOT_PATH = Path(__file__).resolve().parents[2]
-INDEX_PATH = ROOT_PATH / "full_index.mpk"
 
 
 class IndexFinder:
@@ -29,10 +25,9 @@ class IndexFinder:
         return subindices_paths
 
     def open_subindices(self, subindices_paths):
-        reader = IndexFileIO()
         indices = []
         for subindex_path in subindices_paths:
-            indices.append(reader.read_index(subindex_path))
+            indices.append(Index.read_lines(subindex_path))
         return indices
 
     def get_subindex(self, terms: set[str]):
@@ -50,7 +45,6 @@ class IndexFinder:
 
         files = {path: open(path, "rb") for path in term_paths.values() if path}
 
-        io = IndexFileIO()
         index = Index()
 
         for path, file in files.items():
@@ -59,7 +53,7 @@ class IndexFinder:
             term_positions.sort()
             for position, term in term_positions:
                 file.seek(position)
-                line = io.read_line(file)
+                line = Index.read_line(file)
                 assert line
                 index.add_line(line)
 

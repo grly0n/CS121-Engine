@@ -17,7 +17,12 @@ dependencies = [
     "lxml",
     "PyStemmer",
     "pydantic",
-    "msgspec"
+    "msgspec",
+    "rustworkx>=0.17.1",
+    "matplotlib>=3.10.7",
+    "tqdm>=4.67.1",
+    "pandas>=2.3.3",
+    "numpy>=2.3.5",
 ]
 
 [tool.pyright]

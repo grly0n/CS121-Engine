@@ -1,5 +1,4 @@
 from .index import Index, Posting
-from .indexer_fileio import IndexFileIO
 from .data_processor import DataProcessor
 from pathlib import Path
 from itertools import islice
@@ -8,14 +7,10 @@ from itertools import islice
 class Indexer:
     def __init__(
         self,
-        mapping_file,
         data_processor: DataProcessor,
-        index_file_io: IndexFileIO,
         page_limit=None,  # Limit number of pages in full index
     ):
-        self.mapping_file = mapping_file
         self.data_processor = data_processor
-        self.index_file_io = index_file_io
         self.index = Index()
         self.index_page_limit = 500
         self.page_limit = page_limit
@@ -41,7 +36,7 @@ class Indexer:
                 / "subindices"
                 / Path("partial_index" + str(self.current_index_part) + ".mpk")
             )
-            self.index_file_io.write_index(self.index, path_to_index)
+            Index.write_lines(self.index, path_to_index)
             print(f"Finished creating index {self.current_index_part}")
             self.current_index_part += 1
 
@@ -52,9 +47,10 @@ class Indexer:
             self.index = Index()
             current_page_count = 0
 
-        for doc_id, (frequencies, important_frequencies) in islice(
-            self.data_processor.pages(self.mapping_file), self.page_limit
-        ):
+        for doc_id, entry in islice(self.data_processor.pages(), self.page_limit):
+            frequencies = entry.frequencies()
+            important_frequencies = entry.important_frequencies()
+
             for stem, frequency in frequencies.items():
                 self.index.add_posting(
                     stem, Posting(document_id=doc_id, term_frequency=frequency)

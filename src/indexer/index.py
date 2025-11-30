@@ -2,6 +2,7 @@ from collections import Counter
 from typing import Iterable
 import msgspec
 from .math import l2_norm, calculate_tf
+from .lines_fileio import LineFileIO
 
 
 class Posting(msgspec.Struct, array_like=True):
@@ -35,7 +36,8 @@ class IndexLine(msgspec.Struct, array_like=True):
         return len(self.postings) + len(self.important_postings)
 
 
-class Index(msgspec.Struct):
+class Index(msgspec.Struct, LineFileIO[IndexLine]):
+    line_type = IndexLine
     term_postings: dict[str, IndexLine] = {}
 
     # warning: these always assume that new postings, lines or indices are disjoint
@@ -81,6 +83,7 @@ class Index(msgspec.Struct):
 class DocumentIndex(msgspec.Struct):
     l2_norms: dict[int, float] = {}
     important_l2_norms: dict[int, float] = {}
+    graph_scores: dict[int, float] = {}
 
     def process_document_info(
         self, doc_id: int, frequencies: Counter, important_frequencies: Counter

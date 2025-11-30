@@ -10,3 +10,5 @@ map.pkl
 shards
 *.mpk
 .vscode
+*.pkl
+*.graphml

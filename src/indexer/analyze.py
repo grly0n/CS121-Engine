@@ -1,20 +1,11 @@
-from data_processor import DataProcessor
-from extractor import Extractor
-import pathlib
-from indexer_fileio import IndexFileIO
-
-BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
-INDEX_FILE = BASE_DIR / "full_index.mpk"
-DATA_DIR = BASE_DIR / "raw_data" / "DEV"
-MAP_FILE = BASE_DIR / "map.pkl"
+from .data_processor import DataProcessor
+from .extractor import Extractor
+from .locations import DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE
 
 
 def main():
-    index = IndexFileIO().read_index(INDEX_FILE)
-    index.print_diagnostics()
     extractor = Extractor()
-    processor = DataProcessor(DATA_DIR, extractor)
-    processor.read_map_from_file(MAP_FILE)
+    processor = DataProcessor(DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE, extractor)
     print(f"Number of documents from processor: {len(processor.id_to_path)}")
 
 

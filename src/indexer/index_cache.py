@@ -1,4 +1,3 @@
-from .indexer_fileio import IndexFileIO
 from collections import OrderedDict
 from .index import Index
 from .index_finder import IndexFinder
@@ -34,8 +33,7 @@ class IndexCache:
 
     def add_index(self, index_path) -> Index:
         "Adds an index to the cache"
-        io = IndexFileIO()
-        index = io.read_index(index_path)
+        index = Index.read_lines(index_path)
         with self.lock:
             self.cache[index_path] = index
             if len(self.cache) > self.max_indices:

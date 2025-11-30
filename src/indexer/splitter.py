@@ -1,9 +1,6 @@
 from pathlib import Path
-from .indexer_fileio import IndexFileIO
+from .index import Index
 import pickle
-
-ROOT_PATH = Path(__file__).resolve().parents[2]
-INDEX_PATH = ROOT_PATH / "full_index.mpk"
 
 
 class Splitter:
@@ -20,10 +17,9 @@ class Splitter:
         """
         Orders all terms in the index by the number of postings
         """
-        io = IndexFileIO()
         info = []
         with open(index_file, "rb") as f:
-            while line := io.read_line(f):
+            while line := Index.read_line(f):
                 info.append((len(line.postings), line.term))
         return sorted(info)
 
@@ -32,7 +28,6 @@ class Splitter:
         Writes split indices and a manifest mapping terms to the split index path
         Puts terms with the most postings in the same split index
         """
-        io = IndexFileIO()
         index_map = {}
         print("Getting term order")
         info = self.terms_by_postings(index_file)
@@ -55,12 +50,12 @@ class Splitter:
 
         print("Splitting")
         with open(index_file, "rb") as f:
-            while line := io.read_line(f):
+            while line := Index.read_line(f):
                 postings += len(line.postings)
                 index = index_map[line.term]
                 out_file = out_files[index]
                 pos = out_file.tell()
-                io.write_line(out_file, line)
+                Index.write_line(out_file, line)
                 super_map[line.term] = (index, pos)
 
         for file in out_files.values():
@@ -71,18 +66,13 @@ class Splitter:
 
 
 def main():
-    import pathlib
-
-    BASE_DIR = pathlib.Path(__file__).resolve().parents[2]
-    SPLIT_DIR = BASE_DIR / "shards"
-
-    full_index_path = BASE_DIR / "full_index.mpk"
+    from .locations import SPLIT_DIR, INDEX_PATH
 
     print("Splitting index")
     # the line with the most postings has 39152 postings
     split_index_postings_limit = int(50000)
     splitter = Splitter(SPLIT_DIR, split_index_postings_limit)
-    splitter.split_index(full_index_path)
+    splitter.split_index(INDEX_PATH)
     print("Index split")
 
 

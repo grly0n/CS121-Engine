@@ -8,6 +8,9 @@ from indexer.index import Index, Posting, DocumentIndex, l2_norm
 from typing import Callable, List, Set, Tuple
 from collections import Counter, defaultdict
 
+IMPORTANCE_FACTOR = 2
+GRAPH_FACTOR = 0.2
+
 
 class Rank:
     def __init__(
@@ -55,9 +58,17 @@ class Rank:
 
         return result
 
+    def get_graph_term(self, doc_id: int):
+        graph_score = self.document_index.graph_scores[doc_id]
+        # Relevance Weighting for Query Independent Evidence from Microsoft
+        # this is default transformation in Elasticsearch
+        # figuring out how to add PageRank score is difficult
+        graph_term = GRAPH_FACTOR * graph_score / (1.0164239e-05 + graph_score)
+        # print(graph_term)
+        return graph_term
+
     def rank_documents(self, query: list[str]) -> List[Tuple[int, float]]:
         "Given a set of query terms, return a list of docIDs ranked by descending tf.idf score"
-        IMPORTANCE_FACTOR = 2
 
         if not query:
             return []
@@ -95,6 +106,8 @@ class Rank:
             if not query_vector:
                 return {}
             query_norm = l2_norm(query_vector.values())
+            if query_norm == 0:
+                return dict.fromkeys(query_vector, 0)
             query_vector = {
                 term: query_vector[term] / query_norm for term in query_vector
             }
@@ -106,7 +119,7 @@ class Rank:
 
         important_query_vector = ltc_vector(True)
 
-        def lnc_ltc_scoring(
+        def lnc_ltc_pagerank_scoring(
             term: str,
             posting: Posting,
             important: bool = False,
@@ -117,12 +130,17 @@ class Rank:
                 else self.document_index.l2_norms[posting.document_id]
             )
             query_vector = important_query_vector if important else normal_query_vector
-            return (
-                # lnc
+            lnc_ltc = (  # lnc
                 calculate_tf(posting.term_frequency)
                 / doc_norm
                 # ltc
                 * query_vector[term]
+            )
+            # print("lnc.ltc", lnc_ltc)
+            return (
+                lnc_ltc
+                # PageRank
+                + self.get_graph_term(posting.document_id)
             )
 
         for term in query_terms:
@@ -130,7 +148,8 @@ class Rank:
                 continue
             line = subindex.term_postings[term]
             add_score_for_postings(
-                line.postings, lambda posting, df: lnc_ltc_scoring(term, posting)
+                line.postings,
+                lambda posting, df: lnc_ltc_pagerank_scoring(term, posting),
             )
             # right now inverse document frequency for important words
             # is only calculated using documents that make the word important
@@ -140,7 +159,7 @@ class Rank:
             add_score_for_postings(
                 line.important_postings,
                 lambda posting, df: IMPORTANCE_FACTOR
-                * lnc_ltc_scoring(term, posting, True),
+                * lnc_ltc_pagerank_scoring(term, posting, True),
             )
 
         scores_lists = {

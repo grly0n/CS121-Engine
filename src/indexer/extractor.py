@@ -1,8 +1,36 @@
 from bs4 import BeautifulSoup
 from collections import Counter
-from typing import Tuple
 import Stemmer
 import re
+from urllib.parse import urlparse, urljoin
+import msgspec
+from .lines_fileio import LineFileIO
+
+
+def normalize_url(url: str) -> str:
+    """
+    Removes fragment and query parameters from URL
+    """
+    url = url.strip()
+    scheme, netloc, path, params, query, fragment = urlparse(url)
+    return str(scheme) + "://" + str(netloc) + str(path) + str(params) + str(query)
+
+
+class ExtractionEntry(msgspec.Struct, array_like=True):
+    stems: list[str]
+    important_stems: list[str]
+    links: set[str]
+
+    def frequencies(self):
+        return Counter(self.stems) - Counter(self.important_stems)
+
+    def important_frequencies(self):
+        return Counter(self.important_stems)
+
+
+class ExtractionEntries(msgspec.Struct, LineFileIO[ExtractionEntry], array_like=True):
+    line_type = ExtractionEntry
+    entries: list[ExtractionEntry] = []
 
 
 class Extractor:
@@ -19,9 +47,10 @@ class Extractor:
     def __init__(self) -> None:
         self.stemmer = Stemmer.Stemmer("english")
 
-    def extract(self, html: str) -> Tuple[Counter[str], Counter[str]]:
+    def extract(self, html: str, url: str) -> ExtractionEntry:
         soup = BeautifulSoup(html, "lxml")
         important_words = ""
+        links = set()
 
         if soup.find() is None:
             text = html.lower()
@@ -40,14 +69,18 @@ class Extractor:
 
             text = main.get_text(separator=" ", strip=True).lower()
 
+            for link in soup.find_all("a"):
+                try:
+                    linked_url: str | None = urljoin(url, link.get("href"))  # type: ignore
+                    if linked_url:
+                        links.add(normalize_url(linked_url))
+                except Exception as e:
+                    print(e)
+
         tokens = self.TOKEN_RE.findall(text)
         stems = self.stemmer.stemWords(tokens)
-        freqs = Counter(stems)
 
         important_tokens = self.TOKEN_RE.findall(important_words)
         important_stems = self.stemmer.stemWords(important_tokens)
-        important_freqs = Counter(important_stems)
 
-        freqs -= important_freqs
-
-        return freqs, important_freqs
+        return ExtractionEntry(stems, important_stems, links)
