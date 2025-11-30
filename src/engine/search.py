@@ -59,25 +59,25 @@ def main():
         user_input = input("Enter your query (enter to end): ")
 
 
-def single_search(query: str) -> str:
+def single_search(query: str):
     finder = IndexFinder(SHARDS_PATH, QUERY_MAP_PATH)
     document_index = DocumentIndex.read(DOCUMENT_INDEX_PATH)
     ranker = Rank(finder, document_index, total_docs)
     start_time = time.time()
     parsed_query = normalize_query(query)
-    print(f'Searching for "{query}"...')
+    output = {}
 
     results = ranker.rank_documents(parsed_query)
 
     if not results:
-        print("No results found")
-        print(f"{(time.time() - start_time) * 1000} milliseconds")
+        output["number_results"] = 0
+        output["time"] = '{:.2f}'.format((time.time() - start_time))
     else:
-        print(
-            f"Found {len(results)} results in {(time.time() - start_time) * 1000} milliseconds"
-        )
+        output["number_results"] = len(results)
+        output["time"] = '{:.2f}'.format((time.time() - start_time))
+        output["results"] = [mappings["id_to_url"][result[0]] for result in results[:5]]
 
-    return str(results[:5])
+    return output
 
 
 if __name__ == "__main__":

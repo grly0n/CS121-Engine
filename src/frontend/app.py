@@ -1,5 +1,14 @@
-from flask import Flask, request, render_template
+from flask import Flask, request, render_template, redirect
 from src.engine.search import single_search
+from pathlib import Path
+import pickle
+
+ROOT_PATH = Path(__file__).resolve().parents[2]
+DOC_MAP_PATH = ROOT_PATH / "map.pkl"
+
+with open(DOC_MAP_PATH, "rb") as f:
+    mappings = dict(pickle.load(f))
+    total_docs = len(mappings["id_to_url"])
 
 app = Flask(__name__)
 
@@ -13,11 +22,9 @@ def search_page():
 def results():
     query = request.form.get("query")
     if query:
-        result_text = single_search(query)
-        return render_template("results.html", results=result_text)
-    else:
-        return render_template("results.html", result="No results found")
-
+        results = single_search(query)
+        return render_template("results.html", results=results)
+    return redirect("/")
 
 if __name__ == "__main__":
-    app.run()
+    app.run(debug=True)

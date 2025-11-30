@@ -5,9 +5,15 @@
   </head>
   <body>
     <h1>Results</h1>
+    <p>
+      Found {{ results["number_results"] }} results in {{ results["time"] }}
+      seconds
+    </p>
+    {% for result in results["results"] %}
     <article class="result">
-      <p>{{ results }}</p>
+      <a href="{{ result }}">{{ result }}</a>
     </article>
+    {% endfor %}
     <a href="/">Back</a>
   </body>
 </html>
