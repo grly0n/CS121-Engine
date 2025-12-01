@@ -4,12 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Search</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/search.css') }}"
+    />
   </head>
   <body>
-    <h1>Search</h1>
-    <form action="/results" method="post">
-      <input type="text" name="query" placeholder="Enter search term" />
-      <button type="submit">Search</button>
-    </form>
+    <section class="main">
+      <h1>UCI Search</h1>
+      <form action="/results" method="post">
+        <input type="text" name="query" placeholder="Enter search term" />
+        <button type="submit">Go</button>
+      </form>
+    </section>
   </body>
 </html>

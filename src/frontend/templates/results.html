@@ -2,18 +2,34 @@
 <html>
   <head>
     <title>Search Results</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/results.css') }}"
+    />
   </head>
   <body>
-    <h1>Results</h1>
+    <header>
+      <form action="/results" method="post">
+        <input
+          type="text"
+          name="query"
+          placeholder="Enter search term"
+          value="{{ results.query }}"
+        />
+        <button type="submit">Go</button>
+      </form>
+    </header>
     <p>
-      Found {{ results["number_results"] }} results in {{ results["time"] }}
-      seconds
+      Found {{ results.number_results }} results in {{ results.time }} seconds
     </p>
-    {% for result in results["results"] %}
+    {% for result in results.results %}
     <article class="result">
-      <a href="{{ result }}">{{ result }}</a>
+      <ul>
+        <li class="link"><a href="{{ result.url }}">{{ result.url }}</a></li>
+
+        <li class="title"><a href="{{ result.url }}">{{ result.title }}</a></li>
+      </ul>
     </article>
     {% endfor %}
-    <a href="/">Back</a>
   </body>
 </html>

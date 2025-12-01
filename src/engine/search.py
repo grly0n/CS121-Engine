@@ -2,10 +2,12 @@ from pathlib import Path
 from .rank import Rank
 from indexer.index_finder import IndexFinder
 from indexer.index import DocumentIndex
+from bs4 import BeautifulSoup
 import re
 import Stemmer
 import time
 import pickle
+import json
 
 ROOT_PATH = Path(__file__).resolve().parents[2]
 DOC_MAP_PATH = ROOT_PATH / "map.pkl"
@@ -66,6 +68,7 @@ def single_search(query: str):
     start_time = time.time()
     parsed_query = normalize_query(query)
     output = {}
+    output["query"] = query
 
     results = ranker.rank_documents(parsed_query)
 
@@ -75,7 +78,16 @@ def single_search(query: str):
     else:
         output["number_results"] = len(results)
         output["time"] = '{:.2f}'.format((time.time() - start_time))
-        output["results"] = [mappings["id_to_url"][result[0]] for result in results[:5]]
+        output["results"] = []
+
+        for result in results[:10]:
+            url = mappings["id_to_url"][result[0]]
+            path = mappings["id_to_path"][result[0]]
+            with open(path) as file:
+                page_info = json.loads(file.readline())
+            soup = BeautifulSoup(page_info["content"], features='lxml')
+            title = soup.title.get_text()
+            output["results"].append({"url": url, "title": title})
 
     return output
 
