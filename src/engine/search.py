@@ -86,7 +86,10 @@ def single_search(query: str):
             with open(path) as file:
                 page_info = json.loads(file.readline())
             soup = BeautifulSoup(page_info["content"], features='lxml')
-            title = soup.title.get_text()
+            if soup.title:
+                title = soup.title.get_text()
+            else:
+                title = url
             output["results"].append({"url": url, "title": title})
 
     return output
