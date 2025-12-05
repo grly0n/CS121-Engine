@@ -26,9 +26,10 @@ print(f"Loaded {total_docs} docID mappings")
 
 
 def normalize_query(query: str) -> list[str]:
+    query = query.lower()
     parsed_query = TOKEN_RE.findall(query)
     parsed_query = stemmer.stemWords(parsed_query)
-    return [token.lower() for token in parsed_query]
+    return parsed_query
 
 
 def main():
@@ -41,6 +42,7 @@ def main():
         start_time = time.time()
         parsed_query = normalize_query(user_input)
         print(f'Searching for "{user_input}"...')
+        print(parsed_query)
 
         results = ranker.rank_documents(parsed_query)
 
