@@ -24,14 +24,13 @@ class DataProcessor:
         """
         self.id_to_url = []
         self.id_to_path = []
-        self.url_to_id = {}
+        self.url_to_id: dict[str, int] = {}
         self.pages_path = pages_path
 
         self.extractor = extractor
         self.content_hashes = {}
         self.mapping_file = mapping_file
         self.processed_file = processed_file
-        self.read_map_from_file()
 
     def read_map_from_file(self) -> None:
         if Path(self.mapping_file).exists():
@@ -68,6 +67,7 @@ class DataProcessor:
         Iterator over id and word frequencies
         """
         if Path(self.mapping_file).exists() and Path(self.processed_file).exists():
+            self.read_map_from_file()
             with open(self.processed_file, "rb") as f:
                 for doc_id in range(len(self.id_to_path)):
                     page_info = ExtractionEntries.read_line(f)
@@ -84,9 +84,7 @@ class DataProcessor:
                         content = self.extractor.extract(
                             page_info["content"], normalized_url
                         )
-                        content_hash = self.hash_freqs(
-                            (content.frequencies(), content.important_frequencies())
-                        )
+                        content_hash = self.hash_freqs(content.frequencies())
                         if content_hash not in self.content_hashes:
                             doc_id = self.make_mapping(normalized_url, str(path))
                             self.content_hashes[content_hash] = doc_id
@@ -106,12 +104,7 @@ class DataProcessor:
         return page_info
 
 
-def verify_processed_file():
-    from .locations import DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE
-    from .extractor import Extractor
-
-    extractor = Extractor()
-    processor = DataProcessor(DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE, extractor)
+def verify_processed_file(processor: DataProcessor):
     if processor.id_to_url:
         print("Verifying processed file is correct")
         for doc_id, entry in processor.pages():
@@ -126,15 +119,46 @@ def verify_processed_file():
                 exit(1)
 
 
-def preprocess():
+def preprocess(processor: DataProcessor):
+    for _ in tqdm(processor.pages(), total=50000):
+        pass
+
+
+def print_id_and_path(processor: DataProcessor, url):
+    page_id = processor.url_to_id[url]
+    print(page_id)
+    print(processor.id_to_path[page_id])
+    return page_id
+
+
+def print_extraction_entry(processor: DataProcessor, url, path):
+    page_id = print_id_and_path(processor, url)
+    with open(path, "rb") as f:
+        for _ in range(page_id):
+            ExtractionEntries.read_line(f)
+        line = ExtractionEntries.read_line(f)
+        print(line)
+
+
+def print_biggest_id(processor: DataProcessor):
+    processor.read_map_from_file()
+    print(
+        max(
+            max(processor.url_to_id.values()),
+            len(processor.id_to_url),
+            len(processor.id_to_path),
+        )
+    )
+
+
+if __name__ == "__main__":
     from .locations import DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE
     from .extractor import Extractor
     from tqdm import tqdm
 
     extractor = Extractor()
     processor = DataProcessor(DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE, extractor)
-    list(tqdm(processor.pages(), total=50000))
 
-
-if __name__ == "__main__":
-    verify_processed_file()
+    # verify_processed_file(processor)
+    # preprocess(processor)
+    print_biggest_id(processor)

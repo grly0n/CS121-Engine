@@ -70,7 +70,6 @@ def main():
     from .data_processor import DataProcessor
     from .extractor import Extractor
 
-    print("Starting mapping")
     extractor = Extractor()
     processor = DataProcessor(DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE, extractor)
 

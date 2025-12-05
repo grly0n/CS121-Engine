@@ -3,11 +3,11 @@ from .extractor import Extractor
 from .indexer import Indexer
 from .merger import Merger
 from .splitter import main as splitter_main
+from .document_indexer import main as document_main
 from .locations import DATA_DIR, DOC_MAP_FILE, BASE_DIR, SUBINDICES_DIR, PROCESSED_FILE
 
 
 def main():
-    print("Starting mapping")
     extractor = Extractor()
     processor = DataProcessor(DATA_DIR, DOC_MAP_FILE, PROCESSED_FILE, extractor)
 
@@ -29,6 +29,7 @@ def main():
 
     splitter_main()
 
+    document_main()
 
 if __name__ == "__main__":
     main()

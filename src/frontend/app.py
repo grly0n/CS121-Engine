@@ -10,7 +10,7 @@ with open(DOC_MAP_PATH, "rb") as f:
     mappings = dict(pickle.load(f))
 
 app = Flask(__name__)
-app.secret_key = '12345'
+app.secret_key = "12345"
 
 
 @app.route("/", methods=["GET"])
@@ -22,14 +22,15 @@ def search_page():
 def results_post():
     query = request.form.get("query")
     if query:
-        session['results'] = single_search(query)
-        return redirect(url_for('results_get'))
+        session["results"] = single_search(query)
+        return redirect(url_for("results_get"))
     return redirect("/")
+
 
 @app.route("/results", methods=["GET"])
 def results_get():
-    results = session.get('results')
-    return render_template('results.html', results=results)
+    results = session.get("results")
+    return render_template("results.html", results=results)
 
 
 if __name__ == "__main__":
