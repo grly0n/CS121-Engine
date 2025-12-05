@@ -76,10 +76,10 @@ def single_search(query: str):
 
     if not results:
         output["number_results"] = 0
-        output["time"] = '{:.2f}'.format((time.time() - start_time))
+        output["time"] = "{:.2f}".format((time.time() - start_time))
     else:
         output["number_results"] = len(results)
-        output["time"] = '{:.2f}'.format((time.time() - start_time))
+        output["time"] = "{:.2f}".format((time.time() - start_time))
         output["results"] = []
 
         for result in results[:10]:
@@ -87,7 +87,7 @@ def single_search(query: str):
             path = mappings["id_to_path"][result[0]]
             with open(path) as file:
                 page_info = json.loads(file.readline())
-            soup = BeautifulSoup(page_info["content"], features='lxml')
+            soup = BeautifulSoup(page_info["content"], features="lxml")
             if soup.title:
                 title = soup.title.get_text()
             else:

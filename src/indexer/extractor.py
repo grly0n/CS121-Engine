@@ -22,10 +22,16 @@ class ExtractionEntry(msgspec.Struct, array_like=True):
     links: set[str]
 
     def frequencies(self):
-        return Counter(self.stems) - Counter(self.important_stems)
+        return Counter(self.stems)
 
     def important_frequencies(self):
         return Counter(self.important_stems)
+
+    def positions(self) -> dict[str, list[int]]:
+        pos = {}
+        for i, stem in enumerate(self.stems):
+            pos.setdefault(stem, []).append(i)
+        return pos
 
 
 class ExtractionEntries(msgspec.Struct, LineFileIO[ExtractionEntry], array_like=True):
