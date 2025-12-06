@@ -1,5 +1,5 @@
 from pathlib import Path
-import pickle
+import msgspec
 from .index import Index
 
 
@@ -7,7 +7,9 @@ class IndexFinder:
     def __init__(self, shards_path, query_mapping):
         self.shards_path = Path(shards_path)
         with open(query_mapping, "rb") as f:
-            self.query_dict = pickle.load(f)
+            self.query_dict = msgspec.msgpack.decode(
+                f.read(), type=dict[str, tuple[int, int]]
+            )
 
     def get_paths(self):
         return sorted(x for x in self.shards_path.iterdir() if Path(x).suffix == ".mpk")
@@ -58,3 +60,20 @@ class IndexFinder:
                 index.add_line(line)
 
         return index
+
+
+if __name__ == "__main__":
+    from .locations import SPLIT_DIR, QUERY_MAP_FILE
+    import sys
+
+    finder = IndexFinder(SPLIT_DIR, QUERY_MAP_FILE)
+    def chungus(thing: dict[str, tuple[int, int]]):
+        total = sys.getsizeof(thing)
+        for a, b in thing.items():
+            total += sys.getsizeof(a)
+            total += sys.getsizeof(b)
+            total += sys.getsizeof(b[0])
+            total += sys.getsizeof(b[1])
+        return total
+
+    print(chungus(finder.query_dict))

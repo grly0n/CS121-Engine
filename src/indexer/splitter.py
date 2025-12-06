@@ -1,6 +1,7 @@
 from pathlib import Path
 from .index import Index
 import pickle
+import msgspec
 
 
 class Splitter:
@@ -31,7 +32,7 @@ class Splitter:
         index_map = {}
         print("Getting term order")
         info = self.terms_by_postings(index_file)
-        super_map = {}
+        super_map: dict[str, tuple[int, int]] = {}
 
         index_number = 0
         postings = 0
@@ -61,8 +62,8 @@ class Splitter:
         for file in out_files.values():
             file.close()
 
-        with open(self.output_dir / "manifest.pkl", "wb") as f:
-            pickle.dump(super_map, f)
+        with open(self.output_dir / "manifest.mpk", "wb") as f:
+            f.write(msgspec.msgpack.encode(super_map))
 
 
 def main():
