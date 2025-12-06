@@ -1,10 +1,14 @@
 from .data_processor import DataProcessor
 from .extractor import Extractor
 from .indexer import Indexer
-from .merger import Merger
-from .splitter import main as splitter_main
+from .merger import main as merger_main
 from .document_indexer import main as document_main
-from .locations import DATA_DIR, DOC_MAP_FILE, BASE_DIR, SUBINDICES_DIR, PROCESSED_FILE
+from .optimizer import main as optimizer_main
+from .locations import (
+    DATA_DIR,
+    DOC_MAP_FILE,
+    PROCESSED_FILE,
+)
 
 
 def main():
@@ -18,18 +22,10 @@ def main():
     indexer.create_index()
     print("Subindices created")
 
-    subindices_list = list(SUBINDICES_DIR.iterdir())
-    full_index_path = BASE_DIR / "full_index.mpk"
-
-    print("Starting index merging")
-    merger = Merger()
-    merger.merge_partial_indices(subindices_list, full_index_path)
-
-    print("Full index created")
-
-    splitter_main()
-
+    merger_main()
     document_main()
+    optimizer_main()
+
 
 if __name__ == "__main__":
     main()

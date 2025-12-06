@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import Iterable
 import msgspec
-from .math import l2_norm, calculate_tf
+from .math import l2_norm, calculate_tf, calculate_idf, calculate_tfidf
 from .lines_fileio import LineFileIO
 
 
@@ -34,6 +34,29 @@ class IndexLine(msgspec.Struct, array_like=True):
 
     def total_postings(self):
         return len(self.postings) + len(self.important_postings)
+
+    def sort_by_tfidf_and_graph(self, n, graph_scores: dict[int, float]):
+        "Makes the posting list a champion list based on tfidf + pagerank"
+        self.postings.sort(
+            key=lambda posting: calculate_tfidf(
+                n, posting.term_frequency, len(self.postings)
+            )
+            + graph_scores[posting.document_id],
+            reverse=True,
+        )
+        self.postings.sort(
+            key=lambda posting: calculate_tfidf(
+                n, posting.term_frequency, len(self.important_postings)
+            )
+            + graph_scores[posting.document_id],
+            reverse=True,
+        )
+
+    def idf(self, n):
+        return calculate_idf(n, len(self.postings))
+
+    def important_idf(self, n):
+        return calculate_idf(n, len(self.important_postings))
 
 
 class Index(msgspec.Struct, LineFileIO[IndexLine]):

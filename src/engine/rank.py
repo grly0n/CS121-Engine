@@ -5,11 +5,14 @@ Does posting list merging and ranking
 from indexer.index_finder import IndexFinder
 from indexer.math import l2_norm, calculate_tf, calculate_tfidf
 from indexer.index import Index, Posting, DocumentIndex, l2_norm
-from typing import Callable, List, Set, Tuple
-from collections import Counter, defaultdict
+from typing import List, Set, Tuple
+from collections import Counter
+from sortedcollections import ValueSortedDict
 
 IMPORTANCE_FACTOR = 2
 GRAPH_FACTOR = 0.2
+# how many candidates to get before early termination
+TERMINATION_THRESHOLD = 100
 
 
 class Rank:
@@ -75,31 +78,19 @@ class Rank:
 
         query_terms = set(query)
         subindex = self.get_subindex(query_terms)
-        matching_docs = self.documents_match_frequency(subindex)
-        scores: dict[int, dict[int, float]] = defaultdict(dict)
+        nonexistent_terms = query_terms - subindex.term_postings.keys()
+        query_terms &= subindex.term_postings.keys()
 
-        def add_score_for_postings(
-            postings: list[Posting],
-            score_function: Callable[[Posting, int], float],
-        ):
-            df = len(postings)
-            for posting in postings:
-                if posting.document_id not in matching_docs:
-                    continue
-                match_freq = matching_docs[posting.document_id]
-                subscores = scores[match_freq]
-                if posting.document_id not in subscores:
-                    subscores[posting.document_id] = 0
-                subscores[posting.document_id] += score_function(posting, df)
+        matching_docs = self.documents_match_frequency(subindex)
 
         # l_c
         query_freqs = Counter(query)
+        for term in nonexistent_terms:
+            del query_freqs[term]
 
         def ltc_vector(important=False):
             query_vector = {}
             for term in query_freqs:
-                if term not in subindex.term_postings:
-                    continue
                 line = subindex.term_postings[term]
                 df = len(line.important_postings) if important else len(line.postings)
                 query_vector[term] = calculate_tfidf(self.N, query_freqs[term], df)
@@ -143,27 +134,57 @@ class Rank:
                 + self.get_graph_term(posting.document_id)
             )
 
-        for term in query_terms:
-            if term not in subindex.term_postings:
-                continue
-            line = subindex.term_postings[term]
-            add_score_for_postings(
-                line.postings,
-                lambda posting, df: lnc_ltc_pagerank_scoring(term, posting),
-            )
-            # right now inverse document frequency for important words
-            # is only calculated using documents that make the word important
-            # which means IDF is a lot bigger for documents in the important list
-            # similarly term frequency is only based on the frequency of the word
-            # that is also important, so it is smaller
-            add_score_for_postings(
-                line.important_postings,
-                lambda posting, df: IMPORTANCE_FACTOR
-                * lnc_ltc_pagerank_scoring(term, posting, True),
-            )
+        rankings = ValueSortedDict()
 
-        scores_lists = {
-            match_freq: sorted(subscores.items(), key=lambda kv: kv[1], reverse=True)
-            for match_freq, subscores in scores.items()
-        }
-        return [x for f in sorted(scores_lists, reverse=True) for x in scores_lists[f]]
+        query_terms_by_idf = sorted(
+            query_terms,
+            key=lambda term: subindex.term_postings[term].idf(self.N),
+            reverse=True,
+        )
+
+        # only check the match frequencies necessary to get to TERMINATION_THRESHOLD results (soft conjunction)
+        docs_per_match_freq = Counter()
+        for _, match_freq in matching_docs.items():
+            docs_per_match_freq[match_freq] += 1
+
+        total = 0
+        match_freqs = set()
+        for match_freq, n_documents in sorted(
+            docs_per_match_freq.items(), reverse=True
+        ):
+            match_freqs.add(match_freq)
+            total += n_documents
+            if total >= TERMINATION_THRESHOLD:
+                break
+
+        for term in query_terms_by_idf:
+            line = subindex.term_postings[term]
+            for posting in line.important_postings:
+                if matching_docs[posting.document_id] in match_freqs:
+                    # right now inverse document frequency for important words
+                    # is only calculated using documents that make the word important
+                    # which means IDF is a lot bigger for documents in the important list
+                    # similarly term frequency is only based on the frequency of the word
+                    # that is also important, so it is smaller
+                    score = IMPORTANCE_FACTOR * lnc_ltc_pagerank_scoring(
+                        term, posting, True
+                    )
+
+                    if posting.document_id not in rankings:
+                        rankings[posting.document_id] = score
+                    else:
+                        rankings[posting.document_id] += score
+                    if len(rankings) == TERMINATION_THRESHOLD:
+                        return rankings.items()[::-1]  # type: ignore
+            for posting in line.postings:
+                if matching_docs[posting.document_id] in match_freqs:
+                    score = lnc_ltc_pagerank_scoring(term, posting)
+
+                    if posting.document_id not in rankings:
+                        rankings[posting.document_id] = score
+                    else:
+                        rankings[posting.document_id] += score
+                    if len(rankings) == TERMINATION_THRESHOLD:
+                        return rankings.items()[::-1]  # type: ignore
+
+        return rankings.items()[::-1]  # type: ignore

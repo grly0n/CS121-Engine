@@ -1,9 +1,12 @@
 from .index import IndexLine, Index
 from pathlib import Path
+from marisa_trie import RecordTrie
 
 
 class Merger:
-    def merge_partial_indices(self, partial_index_paths: list, output_path: Path):
+    def merge_partial_indices(
+        self, partial_index_paths: list, output_path, query_map_path
+    ):
         files = [
             open(path, "rb")
             for path in partial_index_paths
@@ -14,6 +17,8 @@ class Merger:
         file_heads = {
             file: line for file, line in file_heads.items() if line is not None
         }
+
+        term_offsets = {}
 
         with open(output_path, "wb") as out:
             while file_heads:
@@ -35,30 +40,34 @@ class Merger:
                             file.close()
                             del file_heads[file]
 
-                Index.write_line(
-                    out,
-                    IndexLine(
-                        term=next_term,
-                        postings=postings,
-                        important_postings=important_postings,
-                    ),
+                term_offsets[next_term] = (out.tell(),)
+
+                merged_line = IndexLine(
+                    term=next_term,
+                    postings=postings,
+                    important_postings=important_postings,
                 )
+                Index.write_line(out, merged_line)
 
         for file in file_heads:
             # shouldn't do anything
             file.close()
 
+        term_offsets = RecordTrie("I", term_offsets.items())
+        term_offsets.save(query_map_path)
+
+
+def main():
+    from .locations import SUBINDICES_DIR, INDEX_PATH, QUERY_MAP_FILE
+
+    subindices_list = list(SUBINDICES_DIR.iterdir())
+
+    print("Starting index merging")
+    merger = Merger()
+    merger.merge_partial_indices(subindices_list, INDEX_PATH, QUERY_MAP_FILE)
+
+    print("Full index created")
+
 
 if __name__ == "__main__":
-    from .locations import SUBINDICES_DIR, INDEX_PATH
-
-    def main():
-        subindices_list = list(SUBINDICES_DIR.iterdir())
-
-        print("Starting index merging")
-        merger = Merger()
-        merger.merge_partial_indices(subindices_list, INDEX_PATH)
-
-        print("Full index created")
-
     main()

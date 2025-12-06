@@ -12,8 +12,7 @@ import json
 ROOT_PATH = Path(__file__).resolve().parents[2]
 DOC_MAP_PATH = ROOT_PATH / "map.pkl"
 DOCUMENT_INDEX_PATH = ROOT_PATH / "docidx.mpk"
-SHARDS_PATH = ROOT_PATH / "shards"
-QUERY_MAP_PATH = SHARDS_PATH / "manifest.mpk"
+QUERY_MAP_PATH = ROOT_PATH / "manifest.mpk"
 INDEX_PATH = ROOT_PATH / "full_index.mpk"
 TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
 stemmer = Stemmer.Stemmer("english")
@@ -33,7 +32,7 @@ def normalize_query(query: str) -> list[str]:
 
 
 def main():
-    finder = IndexFinder(SHARDS_PATH, QUERY_MAP_PATH)
+    finder = IndexFinder(INDEX_PATH, QUERY_MAP_PATH)
     document_index = DocumentIndex.read(DOCUMENT_INDEX_PATH)
     ranker = Rank(finder, document_index, total_docs)
     user_input = input("Enter your query (enter to end): ")
@@ -64,7 +63,7 @@ def main():
 
 
 def single_search(query: str):
-    finder = IndexFinder(SHARDS_PATH, QUERY_MAP_PATH)
+    finder = IndexFinder(INDEX_PATH, QUERY_MAP_PATH)
     document_index = DocumentIndex.read(DOCUMENT_INDEX_PATH)
     ranker = Rank(finder, document_index, total_docs)
     start_time = time.time()
